@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useMember } from "@/components/MemberContext";
+import PageHeader from "@/components/PageHeader";
+import EmergencyBanner from "@/components/EmergencyBanner";
+import { detectEmergency } from "@/lib/emergency";
+import { Symptom } from "@/lib/types";
+
+export default function SymptomsPage() {
+  const { activeMember } = useMember();
+  const [list, setList] = useState<Symptom[]>([]);
+  const [emergency, setEmergency] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({
+    description: "",
+    body_area: "",
+    severity: 3,
+    started_at: "",
+    duration_text: "",
+    triggers: "",
+    notes: "",
+  });
+
+  async function load() {
+    if (!activeMember) return;
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("symptoms")
+      .select("*")
+      .eq("family_member_id", activeMember.id)
+      .order("created_at", { ascending: false });
+    setList((data as Symptom[]) ?? []);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMember]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeMember) return;
+    setBusy(true);
+
+    const isEmergency = detectEmergency(
+      `${form.description} ${form.notes} ${form.triggers}`
+    );
+    setEmergency(isEmergency);
+
+    const supabase = createClient();
+    await supabase.from("symptoms").insert({
+      family_member_id: activeMember.id,
+      description: form.description,
+      body_area: form.body_area || null,
+      severity: form.severity,
+      started_at: form.started_at || null,
+      duration_text: form.duration_text || null,
+      triggers: form.triggers || null,
+      notes: form.notes || null,
+      is_emergency_flagged: isEmergency,
+    });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user)
+      await supabase.from("audit_logs").insert({
+        user_id: user.id,
+        action: "symptom.create",
+        entity: "symptoms",
+      });
+
+    setForm({
+      description: "",
+      body_area: "",
+      severity: 3,
+      started_at: "",
+      duration_text: "",
+      triggers: "",
+      notes: "",
+    });
+    setBusy(false);
+    await load();
+  }
+
+  if (!activeMember)
+    return <p className="text-slate-500">Select a family member first.</p>;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Symptom Tracker"
+        subtitle={`Recording symptoms for ${activeMember.full_name}. Small details create big clarity for doctors.`}
+      />
+
+      {emergency && <EmergencyBanner />}
+
+      <form onSubmit={save} className="card max-w-2xl space-y-4">
+        <div>
+          <label className="label">What is being felt? *</label>
+          <input
+            className="input"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="e.g. Mild headache on the right side"
+            required
+          />
+        </div>
+        <div className="grid md:grid-cols-3 gap-4">
+          <div>
+            <label className="label">Body area</label>
+            <input
+              className="input"
+              value={form.body_area}
+              onChange={(e) => setForm({ ...form, body_area: e.target.value })}
+              placeholder="e.g. Head"
+            />
+          </div>
+          <div>
+            <label className="label">Severity: {form.severity}/10</label>
+            <input
+              className="w-full accent-calm-600 mt-3"
+              type="range"
+              min={1}
+              max={10}
+              value={form.severity}
+              onChange={(e) => setForm({ ...form, severity: +e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="label">Started on</label>
+            <input
+              className="input"
+              type="date"
+              value={form.started_at}
+              onChange={(e) => setForm({ ...form, started_at: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="label">How long has it lasted?</label>
+            <input
+              className="input"
+              value={form.duration_text}
+              onChange={(e) =>
+                setForm({ ...form, duration_text: e.target.value })
+              }
+              placeholder="e.g. 3 days, since morning"
+            />
+          </div>
+          <div>
+            <label className="label">Anything that triggers it?</label>
+            <input
+              className="input"
+              value={form.triggers}
+              onChange={(e) => setForm({ ...form, triggers: e.target.value })}
+              placeholder="e.g. after spicy food"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="label">Extra notes</label>
+          <textarea
+            className="input"
+            rows={2}
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+        </div>
+        <button className="btn-primary" disabled={busy}>
+          {busy ? "Saving…" : "Save symptom"}
+        </button>
+      </form>
+
+      <div className="space-y-3">
+        <h2 className="font-semibold text-calm-800">History</h2>
+        {list.length === 0 && (
+          <p className="text-sm text-slate-500">No symptoms recorded yet.</p>
+        )}
+        {list.map((s) => (
+          <div key={s.id} className="card">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="font-medium">
+                  {s.description}
+                  {s.is_emergency_flagged && (
+                    <span className="ml-2 text-xs text-alert-strong font-semibold">
+                      ⚠ flagged urgent
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {s.body_area && `${s.body_area} · `}
+                  Severity {s.severity ?? "—"}/10
+                  {s.duration_text && ` · ${s.duration_text}`}
+                  {s.started_at &&
+                    ` · started ${new Date(s.started_at).toLocaleDateString("en-IN")}`}
+                </div>
+                {s.triggers && (
+                  <div className="text-xs text-slate-500">Triggers: {s.triggers}</div>
+                )}
+                {s.notes && (
+                  <div className="text-sm text-slate-600 mt-1">{s.notes}</div>
+                )}
+              </div>
+              <div className="text-xs text-slate-400 whitespace-nowrap">
+                {new Date(s.created_at).toLocaleDateString("en-IN")}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

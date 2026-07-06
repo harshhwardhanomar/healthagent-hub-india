@@ -1,0 +1,38 @@
+Status: Draft
+Last updated: 2026-07-06
+
+# Emergency Handling
+
+**Why this document:** the most dangerous thing a health app can do is behave normally during an emergency. If someone types "chest pain and breathless" into a symptom tracker or an AI chat, the correct response is not data entry or an AI answer — it is *"call for help now."* This file defines that behavior.
+
+## The rule
+
+> **Emergency detection runs before everything else, and a detected red-flag stops the AI flow completely.**
+
+This is deterministic code (`src/lib/emergency.ts`), not AI. **Why not let the AI judge:** an emergency decision must never depend on a language model behaving well. Simple keyword scanning is dumb, predictable, and auditable — exactly what a safety layer should be.
+
+## What is scanned
+
+- Every **symptom entry** at the moment of logging.
+- Every **AI Council question** before any agent (mock or real) runs.
+
+## Red-flag categories
+
+Chest pain / pressure · severe breathlessness · seizures · stroke signs (face droop, slurred speech, one-sided weakness) · severe allergic reactions (throat swelling, anaphylaxis) · heavy uncontrolled bleeding · loss of consciousness · suicidal intent. The authoritative list lives in `emergency.ts`; this doc explains the intent, code holds the truth.
+
+## What happens on a match
+
+1. An **urgent banner** appears immediately with Indian emergency numbers: **112** (national emergency) · **108** (ambulance) · **104** (health helpline). India-only product → Indian numbers, no ambiguity (ADR-003).
+2. **The AI flow is paused/stopped.** No agent responds to an emergency question.
+3. The session is stored with status **`stopped_emergency`** — an audit trail proving the safety layer fired (and letting us review misses and false alarms).
+4. The user can still see their data — the app never locks someone out during a crisis; it just refuses to *substitute* for emergency care.
+
+## Tuning: misses vs. false alarms
+
+- A **missed red-flag** is the worst failure this app can have. When discovered, adding the phrasing to `emergency.ts` is the highest-priority fix — same day.
+- A **false alarm** (banner on a harmless entry) is annoying but safe. We accept a bias toward false alarms; the banner is dismissible and the family can proceed with data entry.
+- Real family phrasing (including Indian-English and code-mixed phrases like "seene mein dard") must be tested — see `/operations/testing-checklist.md`. POC exit requires zero missed red-flags in testing.
+
+## What this app never claims
+
+The app is not an emergency service, does not dispatch help, and does not stay silent to seem smart. In an emergency its whole job is to say **"call 112"** loudly and get out of the way.

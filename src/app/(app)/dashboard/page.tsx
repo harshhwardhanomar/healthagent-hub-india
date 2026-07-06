@@ -1,0 +1,186 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { useMember } from "@/components/MemberContext";
+import PageHeader from "@/components/PageHeader";
+import { Symptom, Medication, Vital } from "@/lib/types";
+
+export default function DashboardPage() {
+  const { activeMember, loading } = useMember();
+  const [symptoms, setSymptoms] = useState<Symptom[]>([]);
+  const [meds, setMeds] = useState<Medication[]>([]);
+  const [vital, setVital] = useState<Vital | null>(null);
+  const [counts, setCounts] = useState({ allergies: 0, labs: 0 });
+
+  useEffect(() => {
+    if (!activeMember) return;
+    const supabase = createClient();
+    const id = activeMember.id;
+    (async () => {
+      const [s, m, v, a, l] = await Promise.all([
+        supabase
+          .from("symptoms")
+          .select("*")
+          .eq("family_member_id", id)
+          .order("created_at", { ascending: false })
+          .limit(3),
+        supabase
+          .from("medications")
+          .select("*")
+          .eq("family_member_id", id)
+          .eq("is_active", true)
+          .limit(4),
+        supabase
+          .from("vitals")
+          .select("*")
+          .eq("family_member_id", id)
+          .order("measured_at", { ascending: false })
+          .limit(1),
+        supabase
+          .from("allergies")
+          .select("id", { count: "exact", head: true })
+          .eq("family_member_id", id),
+        supabase
+          .from("lab_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("family_member_id", id),
+      ]);
+      setSymptoms((s.data as Symptom[]) ?? []);
+      setMeds((m.data as Medication[]) ?? []);
+      setVital(((v.data as Vital[]) ?? [])[0] ?? null);
+      setCounts({ allergies: a.count ?? 0, labs: l.count ?? 0 });
+    })();
+  }, [activeMember]);
+
+  if (loading) return <p className="text-slate-500">Loading…</p>;
+  if (!activeMember)
+    return (
+      <div className="card text-center space-y-3">
+        <p className="text-slate-600">
+          No family members yet. Let&apos;s add the first one.
+        </p>
+        <Link href="/members" className="btn-primary">
+          Add a family member
+        </Link>
+      </div>
+    );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`Namaste 🙏 — ${activeMember.full_name}'s Health Home`}
+        subtitle="A calm overview of recent health activity."
+      />
+
+      {/* Quick stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Link href="/symptoms" className="card hover:shadow-md">
+          <div className="text-2xl">📝</div>
+          <div className="mt-1 text-lg font-semibold">{symptoms.length}</div>
+          <div className="text-xs text-slate-500">Recent symptoms</div>
+        </Link>
+        <Link href="/medicines" className="card hover:shadow-md">
+          <div className="text-2xl">💊</div>
+          <div className="mt-1 text-lg font-semibold">{meds.length}</div>
+          <div className="text-xs text-slate-500">Active medicines</div>
+        </Link>
+        <Link href="/allergies" className="card hover:shadow-md">
+          <div className="text-2xl">🌼</div>
+          <div className="mt-1 text-lg font-semibold">{counts.allergies}</div>
+          <div className="text-xs text-slate-500">Known allergies</div>
+        </Link>
+        <Link href="/labs" className="card hover:shadow-md">
+          <div className="text-2xl">🧪</div>
+          <div className="mt-1 text-lg font-semibold">{counts.labs}</div>
+          <div className="text-xs text-slate-500">Lab reports</div>
+        </Link>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        {/* Latest vitals */}
+        <div className="card space-y-3">
+          <h2 className="font-semibold text-calm-800">Latest vitals</h2>
+          {vital ? (
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              {vital.systolic_bp && (
+                <div>
+                  <div className="text-slate-500">Blood pressure</div>
+                  <div className="font-semibold">
+                    {vital.systolic_bp}/{vital.diastolic_bp} mmHg
+                  </div>
+                </div>
+              )}
+              {vital.pulse && (
+                <div>
+                  <div className="text-slate-500">Pulse</div>
+                  <div className="font-semibold">{vital.pulse} bpm</div>
+                </div>
+              )}
+              {vital.spo2 && (
+                <div>
+                  <div className="text-slate-500">SpO₂</div>
+                  <div className="font-semibold">{vital.spo2}%</div>
+                </div>
+              )}
+              {vital.blood_sugar_mgdl && (
+                <div>
+                  <div className="text-slate-500">
+                    Sugar ({vital.sugar_context ?? "random"})
+                  </div>
+                  <div className="font-semibold">
+                    {vital.blood_sugar_mgdl} mg/dL
+                  </div>
+                </div>
+              )}
+              <div className="col-span-2 text-xs text-slate-400">
+                Measured {new Date(vital.measured_at).toLocaleString("en-IN")}
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">
+              No vitals recorded yet. Add them from the Lab Values page.
+            </p>
+          )}
+        </div>
+
+        {/* Recent symptoms */}
+        <div className="card space-y-3">
+          <h2 className="font-semibold text-calm-800">Recent symptoms</h2>
+          {symptoms.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              Nothing recorded recently. That&apos;s good news 🌤
+            </p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {symptoms.map((s) => (
+                <li key={s.id} className="rounded-xl bg-sand-50 px-3 py-2">
+                  <div className="font-medium">{s.description}</div>
+                  <div className="text-xs text-slate-500">
+                    {s.body_area && `${s.body_area} · `}
+                    Severity {s.severity ?? "—"}/10
+                    {s.duration_text && ` · ${s.duration_text}`}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href="/symptoms" className="text-sm text-calm-700 font-medium">
+            Add or view symptoms →
+          </Link>
+        </div>
+      </div>
+
+      {/* Quick actions */}
+      <div className="card">
+        <h2 className="font-semibold text-calm-800 mb-3">Quick actions</h2>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/symptoms" className="btn-secondary">📝 Log a symptom</Link>
+          <Link href="/council" className="btn-secondary">🤝 Ask the AI Council</Link>
+          <Link href="/summary" className="btn-primary">📄 Prepare doctor summary</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
