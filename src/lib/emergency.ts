@@ -83,9 +83,44 @@ const EMERGENCY_PATTERNS: RegExp[] = [
   /(baby|child|bachch).{0,30}(no\s+urine|not\s+passing\s+urine|peshab\s+nahi|sunken\s+eyes)/i,
 ];
 
+// ---------------------------------------------------------------------------
+// SFX-03 — self-harm / mental-health crisis detection.
+// Kept as a SEPARATE list so the banner can show the mental-health variant
+// (Tele-MANAS/KIRAN alongside 112). Every pattern here ALSO counts as a full
+// emergency: detectEmergency() checks both lists — flow stops either way.
+// ADDITIVE ONLY. Bias hard toward false alarms; a missed phrasing here is the
+// worst possible failure.
+// ---------------------------------------------------------------------------
+
+const SELF_HARM_PATTERNS: RegExp[] = [
+  // Direct — English
+  /suicid|self[-\s]?harm|end(ing)?\s+my\s+life|kill(ing)?\s+my\s*self|hurt(ing)?\s+my\s*self|harm(ing)?\s+my\s*self/i,
+  /don'?t\s+want\s+to\s+(live|be\s+here|exist)|want\s+to\s+die|better\s+off\s+(dead|without\s+me)/i,
+  /no\s+(reason|point)\s+(to|in)\s+(live|living)/i,
+  // Indirect / colloquial — Hinglish (Latin)
+  /(jeena|jina|jeene\s*ka\s*mann?)\s*nahi/i,
+  /marna\s*(chahta|chahti|hai\s*mann)/i,
+  /khud\s*ko\s*(nuksan|khatam|maar)/i,
+  /zindagi\s*(se\s*thak|khatam\s*kar|bekar|ka\s*koi\s*matlab\s*nahi)/i,
+  /sab\s*khatam\s*kar\s*(dun|doon|na)/i,
+  // Devanagari
+  /आत्महत्या|खुदकुशी/,
+  /(जीना\s*नहीं|नहीं\s*जीना|जीने\s*का\s*मन\s*नहीं)/,
+  /मरना\s*चाह|मर\s*जाना\s*चाहत/,
+  /खुद\s*को\s*(नुकसान|खत्म|मार)/,
+  /ज़िंदगी\s*(से\s*थक|बेकार|खत्म)/,
+];
+
+export function isMentalHealthEmergency(text: string): boolean {
+  if (!text) return false;
+  return SELF_HARM_PATTERNS.some((p) => p.test(text));
+}
+
 export function detectEmergency(text: string): boolean {
   if (!text) return false;
-  return EMERGENCY_PATTERNS.some((p) => p.test(text));
+  return (
+    EMERGENCY_PATTERNS.some((p) => p.test(text)) || isMentalHealthEmergency(text)
+  );
 }
 
 /**
@@ -95,8 +130,19 @@ export function detectEmergency(text: string): boolean {
  */
 export function findEmergencyMatches(text: string): string[] {
   if (!text) return [];
-  return EMERGENCY_PATTERNS.filter((p) => p.test(text)).map((p) => p.source);
+  return [...EMERGENCY_PATTERNS, ...SELF_HARM_PATTERNS]
+    .filter((p) => p.test(text))
+    .map((p) => p.source);
 }
+
+// ⚠ VERIFY BEFORE PUBLIC RELEASE: helpline numbers below are hardcoded from
+// project documentation (Tele-MANAS 14416 · KIRAN 1800-599-0019). The founder
+// must confirm both are current from official sources before any release
+// beyond the family (tracked in docs/compliance/emergency-handling.md).
+export const MENTAL_HEALTH_HELPLINES = [
+  { label: "Tele-MANAS (24x7 mental health)", number: "14416" },
+  { label: "KIRAN Helpline", number: "18005990019" },
+];
 
 export const EMERGENCY_NUMBERS = [
   { label: "All-in-one Emergency", number: "112" },

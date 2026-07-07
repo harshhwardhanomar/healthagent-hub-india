@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import EmergencyBanner from "@/components/EmergencyBanner";
-import { detectEmergency } from "@/lib/emergency";
+import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { runCouncil } from "@/lib/council/engine";
 import { REGISTRY, SPECIALIST_CAP } from "@/lib/council/registry";
 import { CouncilSession, AgentOutput } from "@/lib/types";
@@ -53,6 +53,7 @@ export default function CouncilPage() {
   const [sessions, setSessions] = useState<CouncilSession[]>([]);
   const [thinking, setThinking] = useState(false);
   const [emergency, setEmergency] = useState(false);
+  const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health">("general");
   const [consented, setConsented] = useState<boolean | null>(null);
 
   async function load() {
@@ -93,6 +94,7 @@ export default function CouncilPage() {
     // Emergency gate — before anything else, always.
     if (detectEmergency(question)) {
       setEmergency(true);
+      setEmergencyVariant(isMentalHealthEmergency(question) ? "mental_health" : "general");
       const supabase = createClient();
       await supabase.from("council_sessions").insert({
         family_member_id: activeMember.id,
@@ -202,7 +204,7 @@ export default function CouncilPage() {
         </div>
       )}
 
-      {emergency && <EmergencyBanner />}
+      {emergency && <EmergencyBanner variant={emergencyVariant} />}
 
       <form onSubmit={ask} className="card space-y-3">
         <label className="label">

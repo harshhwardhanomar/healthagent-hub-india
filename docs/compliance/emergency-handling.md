@@ -22,6 +22,12 @@ Chest pain / pressure / heaviness (incl. casual phrasing) · heart attack phrasi
 
 **Language coverage (SFX-02, 2026-07-07):** patterns cover English, Latin-script Hinglish (with common spelling variants: seene/sine, saans/sans), and **Devanagari Hindi** across all categories. Expansions are ADDITIVE ONLY — no phrase is ever removed or narrowed. The founder's test harness lives at `/dev/emergency-test` (logged-in only, stores nothing) with a built-in must-match/must-not-match battery; every coverage change is verified there before deploy.
 
+## Mental-health crisis variant (SFX-03, 2026-07-08)
+
+Self-harm/suicidal-intent phrasings live in a dedicated pattern list (`SELF_HARM_PATTERNS`) covering direct, indirect and colloquial phrasing in English, Hinglish and Devanagari. A match stops the flow exactly like every red-flag, but shows the **mental-health banner variant**: gentler wording ("You deserve support right now — please reach out"), **Tele-MANAS 14416** and **KIRAN 1800-599-0019** as primary call buttons, and 112 for immediate danger. Gentle never means less urgent — same full stop, same `stopped_emergency`, and the companion is silent by architecture.
+
+> **⚠ VERIFICATION REQUIRED BEFORE ANY RELEASE BEYOND THE FAMILY:** the helpline numbers are hardcoded from project documentation (`MENTAL_HEALTH_HELPLINES` in `emergency.ts`). The founder must confirm both from official government sources (and re-check periodically) — a dead crisis number is worse than no number.
+
 ## What happens on a match
 
 1. An **urgent banner** appears immediately with Indian emergency numbers: **112** (national emergency) · **108** (ambulance) · **104** (health helpline). India-only product → Indian numbers, no ambiguity (ADR-003).

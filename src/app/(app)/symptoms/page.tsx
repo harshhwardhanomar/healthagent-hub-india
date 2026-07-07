@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import EmergencyBanner from "@/components/EmergencyBanner";
-import { detectEmergency } from "@/lib/emergency";
+import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { Symptom } from "@/lib/types";
 import { companionEncouragement } from "@/lib/council/companion";
 import { Bi } from "@/lib/i18n";
@@ -14,6 +14,7 @@ export default function SymptomsPage() {
   const { activeMember } = useMember();
   const [list, setList] = useState<Symptom[]>([]);
   const [emergency, setEmergency] = useState(false);
+  const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health">("general");
   const [busy, setBusy] = useState(false);
   const [encouragement, setEncouragement] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -47,10 +48,10 @@ export default function SymptomsPage() {
     if (!activeMember) return;
     setBusy(true);
 
-    const isEmergency = detectEmergency(
-      `${form.description} ${form.notes} ${form.triggers}`
-    );
+    const scanText = `${form.description} ${form.notes} ${form.triggers}`;
+    const isEmergency = detectEmergency(scanText);
     setEmergency(isEmergency);
+    setEmergencyVariant(isMentalHealthEmergency(scanText) ? "mental_health" : "general");
 
     const supabase = createClient();
     await supabase.from("symptoms").insert({
@@ -100,7 +101,7 @@ export default function SymptomsPage() {
         subtitle={`Recording symptoms for ${activeMember.full_name}. Small details create big clarity for doctors.`}
       />
 
-      {emergency && <EmergencyBanner />}
+      {emergency && <EmergencyBanner variant={emergencyVariant} />}
 
       {!emergency && encouragement && (
         <div className="card max-w-2xl border-calm-200 bg-calm-50/50 text-sm text-slate-700">
