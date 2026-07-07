@@ -137,6 +137,36 @@ export default function PhotosPage() {
     await load();
   }
 
+  // SFX-05 finding: the consent text promises "can be deleted anytime" —
+  // this makes that promise true. Order matters: storage object first, then
+  // the DB row (an orphaned row is recoverable; an orphaned private file is not).
+  async function removePhoto(p: PhotoWithUrl) {
+    if (!activeMember) return;
+    const sure = window.confirm(
+      `Delete this photo (${p.caption ?? "untitled"})? It will be removed from private storage permanently.`
+    );
+    if (!sure) return;
+    const supabase = createClient();
+    const { error: storageErr } = await supabase.storage
+      .from("symptom-photos")
+      .remove([p.file_path]);
+    if (storageErr) {
+      setError(`Could not delete the stored file: ${storageErr.message}`);
+      return;
+    }
+    await supabase.from("symptom_photos").delete().eq("id", p.id);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user)
+      await supabase.from("audit_logs").insert({
+        user_id: user.id,
+        action: "photo.delete",
+        entity: "symptom_photos",
+      });
+    await load();
+  }
+
   if (!activeMember)
     return <p className="text-slate-500">Select a family member first.</p>;
 
@@ -259,11 +289,21 @@ export default function PhotosPage() {
             ) : (
               <div className="w-full h-40 rounded-xl bg-sand-100" />
             )}
-            <figcaption className="text-xs text-slate-600 px-1">
-              {p.caption ?? "Untitled"}
-              <span className="block text-slate-400">
-                {p.taken_on && new Date(p.taken_on).toLocaleDateString("en-IN")}
+            <figcaption className="text-xs text-slate-600 px-1 flex items-start justify-between gap-2">
+              <span>
+                {p.caption ?? "Untitled"}
+                <span className="block text-slate-400">
+                  {p.taken_on && new Date(p.taken_on).toLocaleDateString("en-IN")}
+                </span>
               </span>
+              <button
+                onClick={() => removePhoto(p)}
+                className="shrink-0 text-slate-400 hover:text-alert-strong"
+                aria-label="Delete photo"
+                title="Delete photo"
+              >
+                🗑
+              </button>
             </figcaption>
           </figure>
         ))}
