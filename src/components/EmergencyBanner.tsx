@@ -1,17 +1,21 @@
-import { EMERGENCY_NUMBERS, MENTAL_HEALTH_HELPLINES } from "@/lib/emergency";
+"use client";
 
-// Emergency banner (SFX-03: two variants).
-// - "general": the original medical-emergency banner, unchanged.
-// - "mental_health": gentler words, same full stop. Adds Tele-MANAS/KIRAN
-//   alongside 112. Gentle NEVER means less urgent — the flow still stops,
-//   and no companion/warm content is ever rendered near this component.
-// The COMPANION IS SILENT on both variants — by architecture, not convention.
+import { EMERGENCY_NUMBERS, MENTAL_HEALTH_HELPLINES } from "@/lib/emergency";
+import { useSafetyT } from "@/lib/i18n";
+
+// Emergency banner (SFX-03 variants + SFX-04 gated translations).
+// Safety strings render in Hindi/Hinglish ONLY after the founder's native
+// review flips SAFETY_TRANSLATIONS_APPROVED in src/lib/i18n — until then,
+// English in every language mode. Behavior (full stop, no companion text)
+// is identical across languages and variants, always.
 
 export default function EmergencyBanner({
   variant = "general",
 }: {
   variant?: "general" | "mental_health";
 }) {
+  const st = useSafetyT();
+
   if (variant === "mental_health") {
     return (
       <div
@@ -19,13 +23,10 @@ export default function EmergencyBanner({
         className="rounded-2xl border-2 border-alert-strong bg-alert-soft p-5 space-y-3"
       >
         <h3 className="text-lg font-bold text-alert-strong">
-          💛 You deserve support right now — please reach out
+          {st("emergencyMH.title")}
         </h3>
         <p className="text-sm text-slate-700 leading-relaxed">
-          What you wrote sounds heavy, and you should not carry it alone. Please
-          talk to someone trained for exactly this, right now — the call is
-          free, confidential, and they will not judge you. If there is any
-          immediate danger, call 112 first.
+          {st("emergencyMH.body")}
         </p>
         <div className="flex flex-wrap gap-2">
           {MENTAL_HEALTH_HELPLINES.map((h) => (
@@ -44,10 +45,7 @@ export default function EmergencyBanner({
             📞 Emergency: 112
           </a>
         </div>
-        <p className="text-xs text-slate-500">
-          The AI Council has been paused — this needs a human, and humans are
-          available at these numbers day and night.
-        </p>
+        <p className="text-xs text-slate-500">{st("emergencyMH.paused")}</p>
       </div>
     );
   }
@@ -58,12 +56,10 @@ export default function EmergencyBanner({
       className="rounded-2xl border-2 border-alert-strong bg-alert-soft p-5 space-y-3"
     >
       <h3 className="text-lg font-bold text-alert-strong">
-        ⚠️ This may need urgent medical attention
+        ⚠️ {st("emergency.title")}
       </h3>
       <p className="text-sm text-slate-700 leading-relaxed">
-        The symptoms described could be serious. Please do not wait for app
-        guidance. Contact a doctor or emergency services right now, or go to
-        the nearest hospital emergency department.
+        {st("emergency.body")}
       </p>
       <div className="flex flex-wrap gap-2">
         {EMERGENCY_NUMBERS.map((e) => (
@@ -76,9 +72,7 @@ export default function EmergencyBanner({
           </a>
         ))}
       </div>
-      <p className="text-xs text-slate-500">
-        The AI Council has been paused for this question for your safety.
-      </p>
+      <p className="text-xs text-slate-500">{st("emergency.paused")}</p>
     </div>
   );
 }

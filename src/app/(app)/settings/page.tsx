@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import { DISCLAIMER } from "@/lib/types";
+import { useSafetyT } from "@/lib/i18n";
 
 const CONSENT_ITEMS = [
   {
@@ -32,6 +33,7 @@ const CONSENT_ITEMS = [
 ];
 
 export default function SettingsPage() {
+  const st = useSafetyT();
   const [consents, setConsents] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -104,8 +106,14 @@ export default function SettingsPage() {
               className="flex items-start justify-between gap-4 border-t border-sand-100 pt-4 first:border-0 first:pt-0"
             >
               <div>
-                <div className="text-sm font-medium">{item.label}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{item.detail}</div>
+                {/* ai_council is safety-tier consent text (SFX-04): translated
+                    only after the founder approval gate; English otherwise. */}
+                <div className="text-sm font-medium">
+                  {item.type === "ai_council" ? st("consent.aiCouncilLabel") : item.label}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {item.type === "ai_council" ? st("consent.aiCouncilDetail") : item.detail}
+                </div>
               </div>
               <button
                 role="switch"

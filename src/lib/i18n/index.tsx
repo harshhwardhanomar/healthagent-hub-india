@@ -62,6 +62,31 @@ export function useI18n() {
   return useContext(Ctx);
 }
 
+// ---------------------------------------------------------------------------
+// SFX-04 — SAFETY-STRING APPROVAL GATE.
+// Emergency banners and consent text are patient-safety language. Translated
+// versions render ONLY after the founder's native-speaker review; until then
+// every language mode shows the English original for these strings.
+//
+// FOUNDER: after reviewing every `emergency.*`, `emergencyMH.*` and
+// `consent.*` key in locales/hi.json and locales/hinglish.json (back-translate
+// each mentally; cold-read the banners to a family elder), flip this to true
+// and fill in the sign-off line. That flip IS your recorded approval act —
+// also note it in docs/founder/daily-log.md.
+// ---------------------------------------------------------------------------
+export const SAFETY_TRANSLATIONS_APPROVED = false;
+// REVIEWED BY: ____________  DATE: ____________  (fill when flipping to true)
+
+/** Safety-tier translation: English until the founder approves the translations. */
+export function useSafetyT() {
+  const { lang, t } = useI18n();
+  return (key: string): string => {
+    if (lang === "en" || !SAFETY_TRANSLATIONS_APPROVED)
+      return (en as Record<string, string>)[key] ?? key;
+    return t(key);
+  };
+}
+
 /**
  * Bilingual label: renders the selected language's text with the English
  * original in small lowercase brackets below/beside it (founder requirement:

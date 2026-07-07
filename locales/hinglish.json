@@ -28,8 +28,8 @@
   "summary.forDoctor": "Sirf doctor ki review ke liye — ye diagnosis nahi hai.",
   "consent.title": "Settings aur Consent",
   "consent.aiCouncil": "AI Council ko aapke sawaalon ke jawab ke liye family ka health record padhne ki permission dein. Ise aap kabhi bhi band kar sakte hain.",
-  "emergency.title": "Ise turant dhyan ki zaroorat ho sakti hai",
-  "emergency.body": "Aapne jo bataya hai usme turant medical help ki zaroorat ho sakti hai. Kripya abhi emergency services se sampark karein. Emergency mein ye app madad nahi kar sakta.",
+  "emergency.title": "Ise turant doctor ki madad ki zaroorat ho sakti hai",
+  "emergency.body": "Jo lakshan bataye gaye hain wo serious ho sakte hain. Kripya app ki salah ka intezar na karein. Abhi doctor ya emergency service se sampark karein, ya nazdeeki hospital ki emergency mein jayein.",
   "emergency.numbers": "112 (national emergency) · 108 (ambulance) · 104 (health helpline)",
   "language.label": "Bhasha",
   "symptoms.what": "Kya mehsoos ho raha hai?",
@@ -98,5 +98,11 @@
   "profile.alcohol": "Sharab",
   "profile.tobacco": "Tambaku / gutka / pan masala",
   "profile.weed": "Ganja / koi aur nasha",
-  "profile.otherHabits": "Koi aur aadat"
+  "profile.otherHabits": "Koi aur aadat",
+  "emergency.paused": "Aapki suraksha ke liye AI Council ko is sawaal par rok diya gaya hai.",
+  "emergencyMH.title": "💛 Aap akele nahi hain — abhi kisi se baat kijiye",
+  "emergencyMH.body": "Aapne jo likha hai wo bhari lagta hai, aur ise akele uthane ki zaroorat nahi hai. Kripya abhi unse baat kijiye jo bilkul isi ke liye trained hain — call free hai, poori tarah private hai, aur koi aap par judgment nahi karega. Agar turant koi khatra hai to pehle 112 par call karein.",
+  "emergencyMH.paused": "AI Council rok di gayi hai — is waqt ek insaan ki zaroorat hai, aur ye numbers din-raat available hain.",
+  "consent.aiCouncilLabel": "AI Council ko health entries padhne ki permission dein",
+  "consent.aiCouncilDetail": "Council aapki entries se general jaankari aur doctor visit ki taiyari mein madad karti hai. Ye kabhi bimari nahi batati."
 }
