@@ -6,25 +6,47 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "./MemberContext";
 import Disclaimer from "./Disclaimer";
+import { useI18n, LANGUAGES, Bi } from "@/lib/i18n";
 
+// Labels come from the translation files (M-021/M-022); keys map to locales/*.json.
 const NAV = [
-  { href: "/dashboard", label: "Health Home", icon: "🏠" },
-  { href: "/profile", label: "Profile", icon: "🪪" },
-  { href: "/symptoms", label: "Symptoms", icon: "📝" },
-  { href: "/medicines", label: "Medicine Cabinet", icon: "💊" },
-  { href: "/allergies", label: "Allergies", icon: "🌼" },
-  { href: "/labs", label: "Lab Values", icon: "🧪" },
-  { href: "/photos", label: "Symptom Photos", icon: "📷" },
-  { href: "/council", label: "AI Council", icon: "🤝" },
-  { href: "/summary", label: "Doctor Summary", icon: "📄" },
-  { href: "/settings", label: "Settings & Consent", icon: "⚙️" },
+  { href: "/dashboard", key: "nav.home", icon: "🏠" },
+  { href: "/profile", key: "nav.profile", icon: "🪪" },
+  { href: "/timeline", key: "nav.timeline", icon: "🗓️" },
+  { href: "/symptoms", key: "nav.symptoms", icon: "📝" },
+  { href: "/medicines", key: "nav.medicines", icon: "💊" },
+  { href: "/allergies", key: "nav.allergies", icon: "🌼" },
+  { href: "/labs", key: "nav.labs", icon: "🧪" },
+  { href: "/photos", key: "nav.photos", icon: "📷" },
+  { href: "/lifestyle", key: "nav.lifestyle", icon: "🌙" },
+  { href: "/council", key: "nav.council", icon: "🤝" },
+  { href: "/summary", key: "nav.summary", icon: "📄" },
+  { href: "/settings", key: "nav.settings", icon: "⚙️" },
+  { href: "/audit", key: "nav.audit", icon: "🔍" },
+  { href: "/founder", key: "nav.founder", icon: "🧭" },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { activeMember } = useMember();
+  const { t, lang, setLang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const langSelector = (
+    <select
+      aria-label={t("language.label")}
+      className="w-full rounded-lg border border-sand-200 bg-white px-2 py-1.5 text-xs text-slate-600"
+      value={lang}
+      onChange={(e) => setLang(e.target.value as typeof lang)}
+    >
+      {LANGUAGES.map((l) => (
+        <option key={l.code} value={l.code}>
+          {l.label}
+        </option>
+      ))}
+    </select>
+  );
 
   async function signOut() {
     const supabase = createClient();
@@ -48,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             }`}
           >
             <span aria-hidden>{item.icon}</span>
-            {item.label}
+            <span><Bi k={item.key} /></span>
           </Link>
         );
       })}
@@ -59,8 +81,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex">
       {/* Sidebar (desktop) */}
       <aside className="no-print hidden md:flex w-64 flex-col gap-6 border-r border-sand-200 bg-white p-5">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <span className="text-2xl">🌿</span>
+        <Link href="/dashboard" className="flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-full.png"
+            alt=""
+            aria-hidden
+            className="h-11 w-11 rounded-full object-cover"
+          />
           <div>
             <div className="font-bold text-calm-800 leading-tight">
               HealthAgent Hub
@@ -88,19 +116,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         )}
         {nav}
-        <button
-          onClick={signOut}
-          className="mt-auto text-sm text-slate-500 hover:text-slate-700 text-left px-3.5"
-        >
-          ↩ Sign out
-        </button>
+        <div className="mt-auto space-y-3">
+          {langSelector}
+          <button
+            onClick={signOut}
+            className="text-sm text-slate-500 hover:text-slate-700 text-left px-3.5"
+          >
+            ↩ {t("nav.signout")}
+          </button>
+        </div>
       </aside>
 
       {/* Mobile header */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="no-print md:hidden flex items-center justify-between border-b border-sand-200 bg-white px-4 py-3">
-          <Link href="/dashboard" className="font-bold text-calm-800">
-            🌿 HealthAgent Hub
+          <Link href="/dashboard" className="flex items-center gap-2 font-bold text-calm-800">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-full.png" alt="" aria-hidden className="h-8 w-8 rounded-full object-cover" />
+            HealthAgent Hub
           </Link>
           <button
             aria-label="Menu"
@@ -122,8 +155,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             {nav}
+            {langSelector}
             <button onClick={signOut} className="text-sm text-slate-500">
-              ↩ Sign out
+              ↩ {t("nav.signout")}
             </button>
           </div>
         )}

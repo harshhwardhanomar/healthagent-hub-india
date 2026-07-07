@@ -37,6 +37,7 @@ create table public.patient_profiles (
   preferred_language text default 'English',
   city text,
   state text,
+  habits jsonb, -- diet (veg/nonveg/egg) + smoking/alcohol/tobacco/weed frequency, asked once here so the lifestyle log only asks about habits the person actually has
   updated_at timestamptz not null default now()
 );
 

@@ -5,6 +5,20 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { LabReport, LabObservation, Vital } from "@/lib/types";
+import { computeLabTrends } from "@/lib/labTrends";
+import { Bi } from "@/lib/i18n";
+
+const TREND_STYLE: Record<string, string> = {
+  improving: "bg-green-100 text-green-800",
+  worsening: "bg-orange-100 text-orange-800",
+  stable: "bg-sand-100 text-slate-600",
+  "insufficient data": "bg-sand-100 text-slate-400",
+};
+const DIRECTION_ARROW: Record<string, string> = {
+  rising: "↑",
+  falling: "↓",
+  flat: "→",
+};
 
 type ObsRow = { test_name: string; value: string; unit: string; reference_range: string };
 const emptyObs = (): ObsRow => ({ test_name: "", value: "", unit: "", reference_range: "" });
@@ -114,36 +128,81 @@ export default function LabsPage() {
         subtitle={`Record test results and home measurements for ${activeMember.full_name}.`}
       />
 
+      {/* Lab trends (M-009) — grouped history with an honest indicator.
+          "Improving/worsening" appears only for tests with an unambiguous
+          better-direction; nothing here is a diagnosis. */}
+      {(() => {
+        const trends = computeLabTrends(reports);
+        if (trends.length === 0) return null;
+        return (
+          <div className="card">
+            <h2 className="font-semibold text-calm-800 mb-2">
+              📈 Trends over time
+            </h2>
+            <div className="space-y-2">
+              {trends.map((t) => (
+                <div
+                  key={`${t.testName}-${t.unit}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-b border-sand-100 pb-2 last:border-0"
+                >
+                  <span className="font-medium min-w-28">{t.testName}</span>
+                  <span className="text-xs text-slate-500">
+                    {t.points
+                      .map(
+                        (p) =>
+                          `${new Date(p.date).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}: ${p.value}`
+                      )
+                      .join("  →  ")}{" "}
+                    {t.unit ?? ""}
+                  </span>
+                  <span
+                    className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${TREND_STYLE[t.indicator]}`}
+                  >
+                    {DIRECTION_ARROW[t.direction]} {t.indicator}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 mt-2">
+              Trend labels are simple calculations for doctor discussion — not a
+              medical interpretation. Values with fewer than 3 readings, or tests
+              where “better” isn’t a single direction (like TSH), show as
+              “insufficient data”.
+            </p>
+          </div>
+        );
+      })()}
+
       {/* Vitals quick entry */}
       <form onSubmit={saveVital} className="card space-y-4">
         <h2 className="font-semibold text-calm-800">Quick vitals entry</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <label className="label">BP systolic</label>
+            <label className="label"><Bi k="labs.bpSys" /></label>
             <input className="input" type="number" placeholder="120" value={vitalForm.systolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, systolic_bp: e.target.value })} />
           </div>
           <div>
-            <label className="label">BP diastolic</label>
+            <label className="label"><Bi k="labs.bpDia" /></label>
             <input className="input" type="number" placeholder="80" value={vitalForm.diastolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, diastolic_bp: e.target.value })} />
           </div>
           <div>
-            <label className="label">Pulse (bpm)</label>
+            <label className="label"><Bi k="labs.pulse" /></label>
             <input className="input" type="number" value={vitalForm.pulse} onChange={(e) => setVitalForm({ ...vitalForm, pulse: e.target.value })} />
           </div>
           <div>
-            <label className="label">SpO₂ (%)</label>
+            <label className="label"><Bi k="labs.spo2" /></label>
             <input className="input" type="number" value={vitalForm.spo2} onChange={(e) => setVitalForm({ ...vitalForm, spo2: e.target.value })} />
           </div>
           <div>
-            <label className="label">Temp (°C)</label>
+            <label className="label"><Bi k="labs.temp" /></label>
             <input className="input" type="number" step="0.1" value={vitalForm.temperature_c} onChange={(e) => setVitalForm({ ...vitalForm, temperature_c: e.target.value })} />
           </div>
           <div>
-            <label className="label">Sugar (mg/dL)</label>
+            <label className="label"><Bi k="labs.sugar" /></label>
             <input className="input" type="number" value={vitalForm.blood_sugar_mgdl} onChange={(e) => setVitalForm({ ...vitalForm, blood_sugar_mgdl: e.target.value })} />
           </div>
           <div>
-            <label className="label">Sugar context</label>
+            <label className="label"><Bi k="labs.sugarContext" /></label>
             <select className="input" value={vitalForm.sugar_context} onChange={(e) => setVitalForm({ ...vitalForm, sugar_context: e.target.value })}>
               <option value="fasting">Fasting</option>
               <option value="post_meal">After meal</option>
@@ -151,7 +210,7 @@ export default function LabsPage() {
             </select>
           </div>
           <div>
-            <label className="label">Weight (kg)</label>
+            <label className="label"><Bi k="labs.weightKg" /></label>
             <input className="input" type="number" step="0.1" value={vitalForm.weight_kg} onChange={(e) => setVitalForm({ ...vitalForm, weight_kg: e.target.value })} />
           </div>
         </div>
@@ -171,21 +230,21 @@ export default function LabsPage() {
         <h2 className="font-semibold text-calm-800">Add a lab report</h2>
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Report name *</label>
+            <label className="label"><Bi k="labs.reportName" /> *</label>
             <input className="input" placeholder="e.g. CBC, Lipid Profile" value={report.report_name} onChange={(e) => setReport({ ...report, report_name: e.target.value })} required />
           </div>
           <div>
-            <label className="label">Lab name</label>
+            <label className="label"><Bi k="labs.labName" /></label>
             <input className="input" placeholder="e.g. Dr Lal PathLabs" value={report.lab_name} onChange={(e) => setReport({ ...report, lab_name: e.target.value })} />
           </div>
           <div>
-            <label className="label">Report date</label>
+            <label className="label"><Bi k="labs.reportDate" /></label>
             <input className="input" type="date" value={report.report_date} onChange={(e) => setReport({ ...report, report_date: e.target.value })} />
           </div>
         </div>
 
         <div className="space-y-2">
-          <label className="label">Test values</label>
+          <label className="label"><Bi k="labs.testValues" /></label>
           {obs.map((o, i) => (
             <div key={i} className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <input className="input" placeholder="Test (e.g. Hemoglobin)" value={o.test_name} onChange={(e) => setObsField(i, "test_name", e.target.value)} />

@@ -29,7 +29,38 @@ Last updated: 2026-07-07
 
 ### Next Steps
 - The 1–3 things tomorrow starts with.
+
+### Lessons Learned
+- What today taught (skip if nothing — most days teach nothing, and that's honest).
+  Big ones get promoted to the Lessons Learned section of founder-bible.md.
 ```
+
+---
+
+## 2026-07-07 (evening) — mission batch + stabilization
+
+### Today's Progress
+- Implemented eleven missions: timeline (M-001/002), doctor summary v2 + print (M-003/004), 24-agent mock council registry (M-012), specialist recommendation (M-011), hidden symptom discovery (M-013), health companion + tone guide (M-014), quality checker, audit view (M-015), photo workflow v2 (M-008), lab trends (M-009), lifestyle logs (M-010), founder dashboard, i18n foundation (M-021/022), secure LLM route skeleton (M-016 prep).
+- Stabilization pass: full review of changed files, integrity verification, `docs/operations/stabilization-report.md` written.
+
+### Problems Faced
+- AI sandbox file mount served stale/truncated copies, making tsc/build unreliable there; git remains unusable in sandbox.
+
+### Solutions
+- Verified every flagged file complete on the real filesystem; filtered type check shows zero substantive errors. Local `tsc` + `npm run dev` is the required gate before commit.
+
+### Ideas
+- Delete unused `mockCouncil.ts` in a cleanup commit; persist sensitive-session flag properly when schema mission runs.
+
+### Questions
+- Hindi/Hinglish safety strings need my native-speaker review before family switches language.
+
+### Next Steps
+- Run local verification, commit the batch, then run the manual QA plan end-to-end.
+- Resume one-mission-one-deploy discipline.
+
+### Lessons Learned
+- Eleven missions without a deploy broke our own rule; stabilization took a full session that per-mission checks would have amortized.
 
 ---
 
@@ -54,3 +85,6 @@ Last updated: 2026-07-07
 ### Next Steps
 - Review the three proposals against the decision framework in the founder bible.
 - Keep logging daily.
+
+### Lessons Learned
+- Templates only survive if they cost minutes, not hours — every founder doc was trimmed until it fit that rule.

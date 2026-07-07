@@ -7,12 +7,15 @@ import PageHeader from "@/components/PageHeader";
 import EmergencyBanner from "@/components/EmergencyBanner";
 import { detectEmergency } from "@/lib/emergency";
 import { Symptom } from "@/lib/types";
+import { companionEncouragement } from "@/lib/council/companion";
+import { Bi } from "@/lib/i18n";
 
 export default function SymptomsPage() {
   const { activeMember } = useMember();
   const [list, setList] = useState<Symptom[]>([]);
   const [emergency, setEmergency] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [encouragement, setEncouragement] = useState<string | null>(null);
   const [form, setForm] = useState({
     description: "",
     body_area: "",
@@ -81,6 +84,9 @@ export default function SymptomsPage() {
       notes: "",
     });
     setBusy(false);
+    // Companion reinforcement — only for non-emergency saves. During an
+    // emergency the banner speaks alone; warmth never dilutes urgency (M-014).
+    setEncouragement(isEmergency ? null : companionEncouragement("symptom"));
     await load();
   }
 
@@ -96,9 +102,15 @@ export default function SymptomsPage() {
 
       {emergency && <EmergencyBanner />}
 
+      {!emergency && encouragement && (
+        <div className="card max-w-2xl border-calm-200 bg-calm-50/50 text-sm text-slate-700">
+          🤗 {encouragement}
+        </div>
+      )}
+
       <form onSubmit={save} className="card max-w-2xl space-y-4">
         <div>
-          <label className="label">What is being felt? *</label>
+          <label className="label"><Bi k="symptoms.what" /> *</label>
           <input
             className="input"
             value={form.description}
@@ -109,7 +121,7 @@ export default function SymptomsPage() {
         </div>
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Body area</label>
+            <label className="label"><Bi k="symptoms.bodyArea" /></label>
             <input
               className="input"
               value={form.body_area}
@@ -118,7 +130,7 @@ export default function SymptomsPage() {
             />
           </div>
           <div>
-            <label className="label">Severity: {form.severity}/10</label>
+            <label className="label"><Bi k="symptoms.severity" />: {form.severity}/10</label>
             <input
               className="w-full accent-calm-600 mt-3"
               type="range"
@@ -129,7 +141,7 @@ export default function SymptomsPage() {
             />
           </div>
           <div>
-            <label className="label">Started on</label>
+            <label className="label"><Bi k="symptoms.started" /></label>
             <input
               className="input"
               type="date"
@@ -140,7 +152,7 @@ export default function SymptomsPage() {
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label className="label">How long has it lasted?</label>
+            <label className="label"><Bi k="symptoms.duration" /></label>
             <input
               className="input"
               value={form.duration_text}
@@ -151,7 +163,7 @@ export default function SymptomsPage() {
             />
           </div>
           <div>
-            <label className="label">Anything that triggers it?</label>
+            <label className="label"><Bi k="symptoms.triggers" /></label>
             <input
               className="input"
               value={form.triggers}
@@ -161,7 +173,7 @@ export default function SymptomsPage() {
           </div>
         </div>
         <div>
-          <label className="label">Extra notes</label>
+          <label className="label"><Bi k="symptoms.notes" /></label>
           <textarea
             className="input"
             rows={2}

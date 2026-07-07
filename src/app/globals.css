@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  @apply bg-sand-50 text-slate-800 antialiased;
+  @apply bg-sand-50 text-charcoal antialiased;
 }
 
 @layer components {
@@ -27,5 +27,36 @@ body {
 @media print {
   .no-print {
     display: none !important;
+  }
+
+  /* Doctor summary print layout (mission M-004):
+     clean A4, black-on-white, no app chrome, no mid-section page breaks. */
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: white !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .print-summary {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 11pt;
+    color: #111 !important;
+  }
+  .print-summary h1 {
+    font-size: 14pt;
+  }
+  .print-summary h2 {
+    font-size: 11.5pt;
+  }
+  .print-block {
+    break-inside: avoid;
   }
 }

@@ -16,7 +16,9 @@ The (mock) AI Council gives general guidance and doctor-prep questions, but no s
 
 ## Proposed Solution
 
-The AI Council recommends the most appropriate **type** of healthcare professional (General Physician, Cardiologist, Dermatologist, etc.) and **explains why** in plain language, based on the member's structured data and question.
+The AI Council recommends the most appropriate **type** of healthcare professional and **explains why** in plain language, based on the member's structured data and question.
+
+Recommendation vocabulary (fixed list — the model cannot invent entries): General Physician · Cardiologist · Dermatologist · Orthopedic · Neurologist · Gynecologist · Pediatrician · Sexual Health Specialist · Psychologist · Dentist.
 
 Hard scope edges:
 - **Does not diagnose.** Output names a professional type and the observable pattern ("recurring skin symptoms over 3 months are worth showing a dermatologist"), never a condition ("this looks like eczema").
@@ -39,11 +41,11 @@ Hard scope edges:
 - Families may treat the recommendation as authoritative. Mitigation: standard disclaimers, framing as "worth showing to," never "you must see."
 - Liability perception even without naming conditions. Question for legal review before public use.
 
-## Engineering Complexity
+## Engineering Impact
 
 **Small–Medium.** Mostly prompt/agent design inside the existing council architecture: an output schema for {professional type, reason, urgency-neutral framing}, orchestrator awareness, and UI to display it. No new tables expected (recommendations stored within existing `agent_outputs`). No changes to safety gates — they already run first.
 
-## Medical/Safety Impact
+## Medical Impact
 
 The central question of this proposal. Guardrails:
 1. Emergency gate runs first, unchanged — red-flags never produce a specialist recommendation, only the emergency banner.
@@ -52,14 +54,18 @@ The central question of this proposal. Guardrails:
 4. Every recommendation ends with the ADR-002 boundary: final judgment belongs to a registered medical professional.
 5. Mental-health-related directions must use supportive, stigma-free wording (overlaps with P-002's psychologist/psychiatrist scope).
 
-## User Impact
+## Privacy Impact
+
+No new data collected and nothing moves anywhere new: recommendations use the same member context the council already reads under the `ai_council` consent, and outputs are stored in the existing `agent_outputs` table under existing RLS. Data stays in Supabase Mumbai. Open question below on whether a distinct consent scope is warranted anyway.
+
+## User Experience Impact
 
 A family asking "Amma's feet have been swelling for two weeks, who should we see?" gets: a professional type, a plain-language reason grounded in their logged data, and prep questions — instead of a shrug. Failure mode visible to users: an occasional overly-generic "start with a General Physician," which is safe by design.
 
 ## Questions
 
 - Should the recommendation include urgency framing ("this week" vs "at your convenience"), or is any urgency language too close to triage? (Leaning: no urgency language in v1.)
-- Fixed professional-type list: start with which types? (Likely: the P-002 roster.)
+- Is the 10-type starting vocabulary right, or should it exactly mirror the P-002 council roster? (They overlap but are not identical — e.g., Orthopedic and Neurologist are recommendation targets without council agents.)
 - Does this need its own consent scope, or is `ai_council` consent sufficient? (Leaning: sufficient — same data, same flow.)
 - Legal review of "specialist direction" wording before any non-family use.
 

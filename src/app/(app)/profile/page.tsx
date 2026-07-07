@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { PatientProfile } from "@/lib/types";
+import { Bi } from "@/lib/i18n";
 
 const EMPTY: Omit<PatientProfile, "family_member_id"> = {
   blood_group: "",
@@ -16,7 +17,10 @@ const EMPTY: Omit<PatientProfile, "family_member_id"> = {
   preferred_language: "English",
   city: "",
   state: "",
+  habits: { diet: "", smoking: "", alcohol: "", tobacco: "", weed: "", other: "" },
 };
+
+const FREQ = ["never", "occasionally", "daily"] as const;
 
 export default function ProfilePage() {
   const { activeMember } = useMember();
@@ -91,7 +95,7 @@ export default function ProfilePage() {
       <form onSubmit={save} className="card max-w-2xl space-y-4">
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Blood group</label>
+            <label className="label"><Bi k="profile.bloodGroup" /></label>
             <select
               className="input"
               value={form.blood_group ?? ""}
@@ -104,7 +108,7 @@ export default function ProfilePage() {
             </select>
           </div>
           <div>
-            <label className="label">Height (cm)</label>
+            <label className="label"><Bi k="profile.height" /></label>
             <input
               className="input"
               type="number"
@@ -115,7 +119,7 @@ export default function ProfilePage() {
             />
           </div>
           <div>
-            <label className="label">Weight (kg)</label>
+            <label className="label"><Bi k="profile.weight" /></label>
             <input
               className="input"
               type="number"
@@ -130,7 +134,10 @@ export default function ProfilePage() {
 
         <div>
           <label className="label">
-            Known conditions (comma separated, e.g. Diabetes, Hypertension)
+            <Bi k="profile.conditions" />{" "}
+            <span className="text-xs text-slate-400">
+              (comma separated, e.g. Diabetes, Hypertension)
+            </span>
           </label>
           <input
             className="input"
@@ -142,7 +149,7 @@ export default function ProfilePage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label className="label">Emergency contact name</label>
+            <label className="label"><Bi k="profile.emgName" /></label>
             <input
               className="input"
               value={form.emergency_contact_name ?? ""}
@@ -152,7 +159,7 @@ export default function ProfilePage() {
             />
           </div>
           <div>
-            <label className="label">Emergency contact phone</label>
+            <label className="label"><Bi k="profile.emgPhone" /></label>
             <input
               className="input"
               value={form.emergency_contact_phone ?? ""}
@@ -166,7 +173,7 @@ export default function ProfilePage() {
 
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Preferred language</label>
+            <label className="label"><Bi k="profile.language" /></label>
             <select
               className="input"
               value={form.preferred_language ?? "English"}
@@ -180,7 +187,7 @@ export default function ProfilePage() {
             </select>
           </div>
           <div>
-            <label className="label">City</label>
+            <label className="label"><Bi k="profile.city" /></label>
             <input
               className="input"
               value={form.city ?? ""}
@@ -197,9 +204,68 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* Habits & diet — asked ONCE here, respectfully; the Lifestyle Log then
+            only asks about habits this person actually has. No judgment, ever. */}
+        <div className="border-t border-sand-100 pt-4 space-y-4">
+          <h2 className="text-sm font-semibold text-calm-800">
+            <Bi k="profile.habits" />
+          </h2>
+          <p className="text-xs text-slate-400">
+            <Bi k="profile.habitsNote" />
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div>
+              <label className="label"><Bi k="profile.diet" /></label>
+              <select
+                className="input"
+                value={form.habits?.diet ?? ""}
+                onChange={(e) => setForm({ ...form, habits: { ...form.habits, diet: e.target.value as never } })}
+              >
+                <option value="">—</option>
+                <option value="veg">Veg 🌱</option>
+                <option value="egg">Eggetarian 🥚</option>
+                <option value="nonveg">Non-veg 🍗</option>
+              </select>
+            </div>
+            {(
+              [
+                ["smoking", "profile.smoking"],
+                ["alcohol", "profile.alcohol"],
+                ["tobacco", "profile.tobacco"],
+                ["weed", "profile.weed"],
+              ] as const
+            ).map(([key, labelKey]) => (
+              <div key={key}>
+                <label className="label"><Bi k={labelKey} /></label>
+                <select
+                  className="input"
+                  value={form.habits?.[key] ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, habits: { ...form.habits, [key]: e.target.value as never } })
+                  }
+                >
+                  <option value="">—</option>
+                  {FREQ.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+            <div>
+              <label className="label"><Bi k="profile.otherHabits" /></label>
+              <input
+                className="input"
+                value={form.habits?.other ?? ""}
+                onChange={(e) => setForm({ ...form, habits: { ...form.habits, other: e.target.value } })}
+                placeholder="e.g. hookah on weekends"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="flex items-center gap-3">
           <button className="btn-primary" disabled={busy}>
-            {busy ? "Saving…" : "Save profile"}
+            {busy ? "Saving…" : <Bi k="profile.save" />}
           </button>
           {saved && <span className="text-sm text-calm-700">✓ Saved</span>}
         </div>

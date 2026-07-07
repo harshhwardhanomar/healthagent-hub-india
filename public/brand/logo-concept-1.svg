@@ -1,0 +1,18 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HealthAgent Hub India — Dhara concept">
+  <!-- Concept 1 "Dhara" (flow): calm figure within a soft tricolor-inspired ring.
+       Saffron arc above, green arc below, ivory field — flow, not flag. -->
+  <circle cx="60" cy="60" r="56" fill="#FFF8ED"/>
+  <!-- soft saffron upper arc -->
+  <path d="M12 60 A48 48 0 0 1 108 60" fill="none" stroke="#F6B56B" stroke-width="7" stroke-linecap="round"/>
+  <!-- gentle green lower arc -->
+  <path d="M16 72 A48 48 0 0 0 104 72" fill="none" stroke="#8BCFA3" stroke-width="7" stroke-linecap="round"/>
+  <!-- abstract meditating figure: head + folded form, navy for trust -->
+  <circle cx="60" cy="44" r="9" fill="#2F5D7C"/>
+  <path d="M38 78 Q40 58 60 58 Q80 58 82 78 Q71 72 60 72 Q49 72 38 78 Z" fill="#2F5D7C"/>
+  <!-- ayurveda leaf curve as the lotus base under the figure -->
+  <path d="M34 84 Q60 96 86 84 Q60 90 34 84 Z" fill="#8BCFA3"/>
+  <!-- gentle health-data dots rising (structured records + safe AI) -->
+  <circle cx="78" cy="40" r="2.4" fill="#F6B56B"/>
+  <circle cx="85" cy="33" r="2.4" fill="#E8D8BD"/>
+  <circle cx="92" cy="27" r="2.4" fill="#8BCFA3"/>
+</svg>

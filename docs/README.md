@@ -16,6 +16,7 @@ This folder is the single source of truth for **why** and **how** HealthAgent Hu
 | `/adr` | Architecture Decision Records (ADRs) — one big decision per file | You wonder "why did we do it this way?" |
 | `/compliance` | India privacy notes, consent model, safety disclaimers, emergency handling | You touch anything involving user data or AI answers |
 | `/operations` | Local setup, Supabase setup, Vercel deployment, testing & release checklists | You are setting up, testing, or shipping the app |
+| `/coder` | Copy-paste AI coding missions, context brief, standards, QA/security checklists, 6-sprint plan | You are starting an AI coding session |
 
 ## Founder Documentation
 
@@ -28,13 +29,29 @@ The `/founder` folder is the founder's operating system — how a solo founder r
 - **[Parking Lot](founder/parking-lot.md)** — good ideas deliberately deferred, with the reason and a target version, so "not now" never means "forgotten."
 - **[Proposals](founder/proposals/)** — structured evaluation of big ideas (`proposal-template.md`), covering problem, solution, benefits, risks, complexity, and medical/safety impact.
 
-### How decisions flow
+## The documentation workflow — how anything gets built
+
+Every feature travels this path, with a document at every step:
 
 ```
-Idea (brainstorming.md) → Proposal (P-XXX) → ADR (/adr) → Implementation
+   Ideas            (daily-log.md — captured raw, no judgment)
+     ↓
+   Brainstorm       (founder/brainstorming.md — why, value, complexity, safety)
+     ↓
+   Proposal         (founder/proposals/P-XXX — full evaluation in writing)
+     ↓
+   Founder Review   (judged against founder-bible.md decision filters)
+     ↓
+   ADR              (/adr — the permanent record of what was decided and why)
+     ↓
+   Implementation   (built the simplest way that works)
+     ↓
+   Testing          (/operations/testing-checklist.md — safety & privacy first)
+     ↓
+   Release          (/operations/release-checklist.md — checked, reversible)
 ```
 
-Ideas become **Proposals**. Accepted proposals become **ADRs**. ADRs become **implementation**. Every significant choice in the codebase can be traced backwards: the code points to an ADR, the ADR points to a proposal, the proposal points to the idea and the reasoning of the moment. This creates a **traceable decision history** — nothing is re-argued from scratch, and nothing important rests on memory.
+**Why a pipeline:** ideas become **Proposals**, accepted proposals become **ADRs**, ADRs become **implementation** — so every significant choice can be traced backwards: the code points to an ADR, the ADR points to a proposal, the proposal points to the original idea and its reasoning. This creates a **traceable decision history**: nothing is re-argued from scratch, safety review can't be skipped in enthusiasm, and "no" happens early, when it's cheap. Rejected ideas keep their reasons (brainstorming), deferred ideas keep their triggers (parking lot) — so nothing good is lost and nothing bad returns unrecognized.
 
 ## Documentation rules
 
@@ -47,4 +64,4 @@ Ideas become **Proposals**. Accepted proposals become **ADRs**. ADRs become **im
 
 ## Where to start
 
-New to the project? Read in this order: `company/vision.md` → `product/prd.md` → `architecture/system-overview.md` → the six ADRs in `/adr`.
+New to the project? Read in this order: `founder/founder-bible.md` → `company/vision.md` → `product/prd.md` → `architecture/system-overview.md` → the six ADRs in `/adr`.

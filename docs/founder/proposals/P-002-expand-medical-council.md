@@ -48,11 +48,11 @@ Routing rules (unchanged from ADR-005, restated as binding here):
 - Gynecology/pediatrics involve pregnancy and children — domains where wrong guidance is most harmful; these agents need the tightest "see a doctor" bias.
 - Orchestrator misrouting embarrasses the product (dentist answering a skin question). Mitigation: per-agent outputs are stored (`agent_outputs`), so routing quality is auditable and tunable.
 
-## Engineering Complexity
+## Engineering Impact
 
 **Medium.** No schema changes (`council_sessions` / `agent_outputs` are agent-agnostic). Work is: orchestrator routing logic across 8 domains, per-agent prompt/persona design with per-domain safety rules, and mock versions first (ADR-004 pattern) to test routing cheaply. The cap and always-on rules are already architecture (ADR-005) — this proposal only grows the roster, not the model.
 
-## Medical/Safety Impact
+## Medical Impact
 
 High-attention areas:
 1. **Emergency list expansion is a prerequisite:** self-harm/suicidal-intent phrasing (already listed in `/compliance/emergency-handling.md`), pregnancy emergencies, and pediatric red-flags (infant fever thresholds, dehydration) must be in `emergency.ts` before the corresponding agents ship.
@@ -61,7 +61,11 @@ High-attention areas:
 4. Pediatrician agent biases hard toward "see a doctor" — children deteriorate fast and self-management guidance is riskier.
 5. Safety Guard reviews all specialist output, unchanged.
 
-## User Impact
+## Privacy Impact
+
+Same consent scope (`ai_council`), same storage (`council_sessions` / `agent_outputs`), same RLS, data stays in Supabase Mumbai. Two sharpened points: (1) sensitive-topic sessions (sexual health, mental health) must never surface in any digest, summary, or shared output without an explicit user action; (2) minors' sessions with sensitive agents raise a consent-model question flagged below — the guardian-consent model was designed for data entry, not for a teenager's private questions.
+
+## User Experience Impact
 
 A teenager can privately ask a sexual-health question; a mother can ask about a child's fever pattern; anyone can talk through stress or low mood — all inside the family's private, consented space, all ending in "here's what to discuss with a real professional." Failure mode: occasional misrouting, visible as a less-relevant answer — annoying, not dangerous, and auditable.
 

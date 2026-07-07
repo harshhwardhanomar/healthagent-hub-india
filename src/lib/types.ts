@@ -8,6 +8,17 @@ export type FamilyMember = {
   avatar_color: string | null;
 };
 
+export type HabitFrequency = "never" | "occasionally" | "daily";
+
+export type Habits = {
+  diet?: "veg" | "nonveg" | "egg" | "";
+  smoking?: HabitFrequency | "";
+  alcohol?: HabitFrequency | "";
+  tobacco?: HabitFrequency | ""; // gutka/khaini/pan masala
+  weed?: HabitFrequency | ""; // or other substances
+  other?: string;
+};
+
 export type PatientProfile = {
   id?: string;
   family_member_id: string;
@@ -20,6 +31,7 @@ export type PatientProfile = {
   preferred_language: string | null;
   city: string | null;
   state: string | null;
+  habits?: Habits | null;
 };
 
 export type Symptom = {
@@ -100,6 +112,18 @@ export type SymptomPhoto = {
   file_path: string;
   caption: string | null;
   taken_on: string | null;
+};
+
+export type LifestyleLog = {
+  id: string;
+  family_member_id: string;
+  log_date: string;
+  sleep_hours: number | null;
+  water_glasses: number | null;
+  exercise_minutes: number | null;
+  diet_notes: string | null;
+  stress_level: number | null;
+  created_at: string;
 };
 
 export type CouncilSession = {

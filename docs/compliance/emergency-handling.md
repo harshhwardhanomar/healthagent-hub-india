@@ -18,7 +18,9 @@ This is deterministic code (`src/lib/emergency.ts`), not AI. **Why not let the A
 
 ## Red-flag categories
 
-Chest pain / pressure · severe breathlessness · seizures · stroke signs (face droop, slurred speech, one-sided weakness) · severe allergic reactions (throat swelling, anaphylaxis) · heavy uncontrolled bleeding · loss of consciousness · suicidal intent. The authoritative list lives in `emergency.ts`; this doc explains the intent, code holds the truth.
+Chest pain / pressure / heaviness (incl. casual phrasing) · heart attack phrasings · severe breathlessness / can't breathe · seizures · stroke signs (face droop, slurred speech, one-sided weakness, लकवा) · severe allergic reactions (throat swelling, anaphylaxis) · heavy uncontrolled bleeding / blood in vomit-stool-urine · loss of consciousness (behosh / बेहोश) · suicidal intent & self-harm (direct and indirect phrasings) · poisoning / overdose / snakebite · **pregnancy emergencies** (bleeding, severe pain, reduced fetal movement) · **pediatric red-flags** (infant high fever, dehydration signs). The authoritative list lives in `emergency.ts`; this doc explains the intent, code holds the truth.
+
+**Language coverage (SFX-02, 2026-07-07):** patterns cover English, Latin-script Hinglish (with common spelling variants: seene/sine, saans/sans), and **Devanagari Hindi** across all categories. Expansions are ADDITIVE ONLY — no phrase is ever removed or narrowed. The founder's test harness lives at `/dev/emergency-test` (logged-in only, stores nothing) with a built-in must-match/must-not-match battery; every coverage change is verified there before deploy.
 
 ## What happens on a match
 

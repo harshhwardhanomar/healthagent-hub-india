@@ -1,17 +1,51 @@
 "use client";
 
+// AI Health Council — expanded mock registry (missions M-011/M-012/M-013).
+// Gates run first (consent, emergency), then the rule-based engine routes to
+// General Physician + max selected specialists. No real LLM is connected.
+
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import EmergencyBanner from "@/components/EmergencyBanner";
 import { detectEmergency } from "@/lib/emergency";
-import { runMockCouncil, AGENTS } from "@/lib/mockCouncil";
+import { runCouncil } from "@/lib/council/engine";
+import { REGISTRY, SPECIALIST_CAP } from "@/lib/council/registry";
 import { CouncilSession, AgentOutput } from "@/lib/types";
+import { Bi } from "@/lib/i18n";
 
-const AGENT_EMOJI: Record<string, string> = Object.fromEntries(
-  AGENTS.map((a) => [a.name, a.emoji])
+const EMOJI: Record<string, string> = Object.fromEntries(
+  REGISTRY.map((a) => [a.id, a.emoji])
 );
+
+// Special agent_output rows that carry structured JSON in `content`.
+const REC_AGENT = "specialist_recommendation";
+const DISCOVERY_AGENT = "hidden_symptom_discovery";
+const PREP_AGENT = "doctor_prep";
+const QC_AGENT = "quality_checker";
+
+function calcAgeYears(dob: string | null): number | null {
+  if (!dob) return null;
+  return Math.floor(
+    (Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000)
+  );
+}
+
+function tryParse<T>(s: string): T | null {
+  try {
+    return JSON.parse(s) as T;
+  } catch {
+    return null;
+  }
+}
+
+const URGENCY_STYLE: Record<string, string> = {
+  routine: "bg-sand-100 text-slate-600",
+  soon: "bg-amber-100 text-amber-800",
+  urgent: "bg-orange-100 text-orange-800",
+  emergency: "bg-red-100 text-red-700",
+};
 
 export default function CouncilPage() {
   const { activeMember } = useMember();
@@ -35,7 +69,6 @@ export default function CouncilPage() {
 
   useEffect(() => {
     load();
-    // Check AI consent
     (async () => {
       const supabase = createClient();
       const {
@@ -57,7 +90,7 @@ export default function CouncilPage() {
     e.preventDefault();
     if (!activeMember || !question.trim()) return;
 
-    // Safety gate: emergency detection stops the normal AI flow
+    // Emergency gate — before anything else, always.
     if (detectEmergency(question)) {
       setEmergency(true);
       const supabase = createClient();
@@ -74,27 +107,77 @@ export default function CouncilPage() {
     setEmergency(false);
     setThinking(true);
     const supabase = createClient();
+
+    // Light context for routing/discovery: recent symptom text + photo presence.
+    const [recentSymptoms, photoCount] = await Promise.all([
+      supabase
+        .from("symptoms")
+        .select("description, body_area")
+        .eq("family_member_id", activeMember.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("symptom_photos")
+        .select("id", { count: "exact", head: true })
+        .eq("family_member_id", activeMember.id),
+    ]);
+
+    const result = runCouncil({
+      question,
+      ageYears: calcAgeYears(activeMember.date_of_birth),
+      recentSymptomText: ((recentSymptoms.data as { description: string; body_area: string | null }[]) ?? [])
+        .map((s) => `${s.description} ${s.body_area ?? ""}`)
+        .join(" "),
+      hasPhotos: (photoCount.count ?? 0) > 0,
+    });
+
     const { data: session } = await supabase
       .from("council_sessions")
       .insert({
         family_member_id: activeMember.id,
         user_question: question,
-        status: "completed",
+        status: result.status === "stopped_emergency" ? "stopped_emergency" : "completed",
       })
       .select()
       .single();
 
-    // Mock AI — replace with real LLM later
-    const outputs = runMockCouncil(question);
-    await supabase.from("agent_outputs").insert(
-      outputs.map((o) => ({
+    // Flatten the structured result into agent_outputs rows.
+    const rows: Omit<AgentOutput, "id">[] = result.messages.map((m) => ({
+      council_session_id: (session as CouncilSession).id,
+      agent_name: m.agentId,
+      agent_label: m.agentLabel,
+      content: m.text,
+    }));
+    if (result.recommendation)
+      rows.push({
         council_session_id: (session as CouncilSession).id,
-        ...o,
-      }))
-    );
+        agent_name: REC_AGENT,
+        agent_label: "Suggested specialist to consider",
+        content: JSON.stringify(result.recommendation),
+      });
+    if (result.discoveryQuestions.length > 0)
+      rows.push({
+        council_session_id: (session as CouncilSession).id,
+        agent_name: DISCOVERY_AGENT,
+        agent_label: "Helpful details to note down",
+        content: JSON.stringify(result.discoveryQuestions),
+      });
+    if (result.doctorPrep.length > 0)
+      rows.push({
+        council_session_id: (session as CouncilSession).id,
+        agent_name: PREP_AGENT,
+        agent_label: "Before the doctor visit",
+        content: JSON.stringify(result.doctorPrep),
+      });
+    rows.push({
+      council_session_id: (session as CouncilSession).id,
+      agent_name: QC_AGENT,
+      agent_label: "Quality Checker",
+      content: JSON.stringify(result.qualityCheck),
+    });
+    await supabase.from("agent_outputs").insert(rows);
 
-    // Small delay so the "thinking" state feels natural
-    await new Promise((r) => setTimeout(r, 900));
+    await new Promise((r) => setTimeout(r, 700));
     setQuestion("");
     setThinking(false);
     await load();
@@ -103,11 +186,13 @@ export default function CouncilPage() {
   if (!activeMember)
     return <p className="text-slate-500">Select a family member first.</p>;
 
+  const specialists = REGISTRY.filter((a) => a.kind === "specialist");
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="AI Health Council"
-        subtitle={`Four helpers look at your question from different angles — for ${activeMember.full_name}. They inform and prepare you; they never diagnose.`}
+        subtitle={`A ${specialists.length + 1}-member council for ${activeMember.full_name} — only the relevant members answer each question (max ${SPECIALIST_CAP} specialists). They inform and prepare you; they never diagnose or prescribe.`}
       />
 
       {consented === false && (
@@ -117,21 +202,11 @@ export default function CouncilPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {AGENTS.map((a) => (
-          <div key={a.name} className="card text-center py-4">
-            <div className="text-2xl">{a.emoji}</div>
-            <div className="text-sm font-medium mt-1">{a.label}</div>
-            <div className="text-xs text-slate-500">{a.blurb}</div>
-          </div>
-        ))}
-      </div>
-
       {emergency && <EmergencyBanner />}
 
       <form onSubmit={ask} className="card space-y-3">
         <label className="label">
-          What would you like the council to look at?
+          <Bi k="council.question" />
         </label>
         <textarea
           className="input"
@@ -145,45 +220,121 @@ export default function CouncilPage() {
           className="btn-primary"
           disabled={thinking || consented === false || !question.trim()}
         >
-          {thinking ? "The council is thinking…" : "Ask the council"}
+          {thinking ? <Bi k="council.thinking" /> : <Bi k="council.ask" />}
         </button>
         <p className="text-xs text-slate-400">
-          Mock AI responses in this version — no real AI model is connected yet.
+          Rule-based mock council in this version — no real AI model is
+          connected yet. The Safety Guard reviews every question first.
         </p>
       </form>
 
       <div className="space-y-5">
-        {sessions.map((s) => (
-          <div key={s.id} className="space-y-3">
-            <div className="flex justify-end">
-              <div className="max-w-lg rounded-2xl rounded-br-md bg-calm-600 text-white px-4 py-3 text-sm">
-                {s.user_question}
-                <div className="text-[10px] text-calm-100 mt-1">
-                  {new Date(s.created_at).toLocaleString("en-IN")}
+        {sessions.map((s) => {
+          const outputs = s.agent_outputs ?? [];
+          const agentMsgs = outputs.filter(
+            (o) => ![REC_AGENT, DISCOVERY_AGENT, PREP_AGENT, QC_AGENT].includes(o.agent_name)
+          );
+          const rec = outputs.find((o) => o.agent_name === REC_AGENT);
+          const disc = outputs.find((o) => o.agent_name === DISCOVERY_AGENT);
+          const prep = outputs.find((o) => o.agent_name === PREP_AGENT);
+          const recData = rec
+            ? tryParse<{ specialty: string; reason: string; urgency: string; urgencyNote: string; gpFallback: string }>(rec.content)
+            : null;
+          const discData = disc
+            ? tryParse<{ question: string; why: string }[]>(disc.content)
+            : null;
+          const prepData = prep ? tryParse<string[]>(prep.content) : null;
+
+          return (
+            <div key={s.id} className="space-y-3">
+              <div className="flex justify-end">
+                <div className="max-w-lg rounded-2xl rounded-br-md bg-calm-600 text-white px-4 py-3 text-sm">
+                  {s.user_question}
+                  <div className="text-[10px] text-calm-100 mt-1">
+                    {new Date(s.created_at).toLocaleString("en-IN")}
+                  </div>
                 </div>
               </div>
-            </div>
-            {s.status === "stopped_emergency" ? (
-              <div className="max-w-lg rounded-2xl bg-alert-soft border border-alert-strong/30 px-4 py-3 text-sm text-slate-700">
-                ⚠️ This question was flagged as possibly urgent. The council was
-                paused and emergency guidance was shown instead.
-              </div>
-            ) : (
-              <div className="grid md:grid-cols-2 gap-3">
-                {(s.agent_outputs ?? []).map((o: AgentOutput, i) => (
-                  <div key={i} className="card">
-                    <div className="text-sm font-semibold text-calm-800 mb-1.5">
-                      {AGENT_EMOJI[o.agent_name] ?? "💬"} {o.agent_label}
-                    </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      {o.content}
-                    </p>
+
+              {s.status === "stopped_emergency" ? (
+                <div className="max-w-lg rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-slate-700">
+                  ⚠️ This question was flagged as possibly urgent. The council
+                  was paused and emergency guidance was shown instead.
+                </div>
+              ) : (
+                <>
+                  <div className="grid md:grid-cols-2 gap-3">
+                    {agentMsgs.map((o, i) => (
+                      <div key={i} className="card">
+                        <div className="text-sm font-semibold text-calm-800 mb-1.5">
+                          {EMOJI[o.agent_name] ?? "💬"} {o.agent_label}
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">
+                          {o.content}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+
+                  {recData && (
+                    <div className="card border-calm-200 bg-calm-50/50">
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-calm-800">
+                        🧭 Suggested specialist to consider
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${URGENCY_STYLE[recData.urgency] ?? URGENCY_STYLE.routine}`}
+                        >
+                          {recData.urgency}
+                        </span>
+                      </div>
+                      <p className="text-sm mt-1.5">
+                        <span className="font-medium">{recData.specialty}</span>{" "}
+                        — {recData.reason}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {recData.urgencyNote}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {recData.gpFallback}
+                      </p>
+                    </div>
+                  )}
+
+                  {discData && discData.length > 0 && (
+                    <div className="card">
+                      <div className="text-sm font-semibold text-calm-800 mb-1.5">
+                        🔍 Helpful details to note down (for your doctor, not for
+                        self-diagnosis)
+                      </div>
+                      <ul className="space-y-1.5">
+                        {discData.map((q, i) => (
+                          <li key={i} className="text-sm text-slate-600">
+                            • {q.question}
+                            <span className="block text-xs text-slate-400">
+                              {q.why}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {prepData && prepData.length > 0 && (
+                    <div className="card">
+                      <div className="text-sm font-semibold text-calm-800 mb-1.5">
+                        📄 Before the doctor visit
+                      </div>
+                      <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
+                        {prepData.map((p, i) => (
+                          <li key={i}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

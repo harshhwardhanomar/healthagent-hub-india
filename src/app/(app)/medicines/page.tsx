@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Medication } from "@/lib/types";
+import { Bi } from "@/lib/i18n";
 
 export default function MedicinesPage() {
   const { activeMember } = useMember();
@@ -79,7 +80,7 @@ export default function MedicinesPage() {
       <form onSubmit={save} className="card max-w-2xl space-y-4">
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Medicine name *</label>
+            <label className="label"><Bi k="meds.name" /> *</label>
             <input
               className="input"
               value={form.name}
@@ -89,7 +90,7 @@ export default function MedicinesPage() {
             />
           </div>
           <div>
-            <label className="label">Dose</label>
+            <label className="label"><Bi k="meds.dose" /></label>
             <input
               className="input"
               value={form.dose}
@@ -98,7 +99,7 @@ export default function MedicinesPage() {
             />
           </div>
           <div>
-            <label className="label">Frequency</label>
+            <label className="label"><Bi k="meds.freq" /></label>
             <input
               className="input"
               value={form.frequency}
@@ -109,7 +110,7 @@ export default function MedicinesPage() {
         </div>
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">For what?</label>
+            <label className="label"><Bi k="meds.purpose" /></label>
             <input
               className="input"
               value={form.purpose}
@@ -118,7 +119,7 @@ export default function MedicinesPage() {
             />
           </div>
           <div>
-            <label className="label">Prescribed by</label>
+            <label className="label"><Bi k="meds.prescribedBy" /></label>
             <input
               className="input"
               value={form.prescribed_by}
@@ -127,7 +128,7 @@ export default function MedicinesPage() {
             />
           </div>
           <div>
-            <label className="label">Started on</label>
+            <label className="label"><Bi k="meds.startedOn" /></label>
             <input
               className="input"
               type="date"

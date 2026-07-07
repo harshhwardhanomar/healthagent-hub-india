@@ -42,17 +42,23 @@ Why this is worth doing — for families, for the product, for the mission.
 
 What could go wrong: safety, privacy, cost, complexity, mission drift.
 
-## Engineering Complexity
+## Medical Impact
+
+The most important section. Does this touch diagnosis/prescription lines (ADR-002)?
+Emergency handling? Children or pregnancy? What are the guardrails?
+
+## Engineering Impact
 
 Honest sizing (Small / Medium / Large) with the main technical work items.
 Remember who maintains this: a solo founder.
 
-## Medical/Safety Impact
+## Privacy Impact
 
-The most important section. Does this touch diagnosis/prescription lines (ADR-002)?
-Emergency handling? Consent scopes? What are the guardrails?
+Does this move health data anywhere new, or use it for anything new?
+New consent scope needed (see /compliance/consent-model.md)? RLS implications?
+Does any data leave Supabase Mumbai?
 
-## User Impact
+## User Experience Impact
 
 How the family's experience changes — including the failure modes they'd see.
 

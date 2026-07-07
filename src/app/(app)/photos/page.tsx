@@ -5,8 +5,38 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { SymptomPhoto, Symptom } from "@/lib/types";
+import { Bi } from "@/lib/i18n";
 
 type PhotoWithUrl = SymptomPhoto & { url?: string };
+
+// Body areas for visible-symptom photos (mission M-008).
+const BODY_AREAS = [
+  "skin",
+  "wound",
+  "swelling",
+  "teeth/gums",
+  "tongue",
+  "nails",
+  "eyes",
+  "joint swelling",
+  "hair/scalp",
+  "other",
+] as const;
+
+// Area-specific context prompts — the details a doctor will ask about the photo.
+// Documentation questions only; the app never interprets the image.
+const AREA_PROMPTS: Record<string, string> = {
+  skin: "Is it itching, burning or painless? Spreading or stable? Since when? Any fever?",
+  wound: "How did it happen? Since when? Any pus, increasing pain, or fever?",
+  swelling: "Since when? Painful to touch? Getting bigger, smaller, or same?",
+  "teeth/gums": "Any pain with hot/cold/sweet? Gum bleeding? Facial swelling?",
+  tongue: "Any pain or burning? Change in taste? Since when?",
+  nails: "Which nails? Color/shape change? Since when? Any injury?",
+  eyes: "Redness, discharge, or itching? One eye or both? Any vision change? (Vision changes deserve a doctor promptly.)",
+  "joint swelling": "Which joint? After injury or gradual? Morning stiffness? Can it bear weight?",
+  "hair/scalp": "Hair fall, flaking, or patches? Since when? Any itching?",
+  other: "What is visible, since when, and how has it changed?",
+};
 
 export default function PhotosPage() {
   const { activeMember } = useMember();
@@ -17,6 +47,9 @@ export default function PhotosPage() {
   const [symptomId, setSymptomId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bodyArea, setBodyArea] = useState("");
+  const [contextNotes, setContextNotes] = useState("");
+  const [consent, setConsent] = useState(false);
 
   async function load() {
     if (!activeMember) return;
@@ -55,7 +88,7 @@ export default function PhotosPage() {
 
   async function upload(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeMember || !file) return;
+    if (!activeMember || !file || !consent || !bodyArea) return;
     setBusy(true);
     setError(null);
     const supabase = createClient();
@@ -73,11 +106,21 @@ export default function PhotosPage() {
       setBusy(false);
       return;
     }
+    // Metadata lives in the caption in a clear "[area] caption — context" form
+    // (no schema change; the existing caption column carries structured text).
+    const fullCaption = [
+      `[${bodyArea}]`,
+      caption || null,
+      contextNotes ? `— ${contextNotes}` : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
     await supabase.from("symptom_photos").insert({
       family_member_id: activeMember.id,
       symptom_id: symptomId || null,
       file_path: path,
-      caption: caption || null,
+      caption: fullCaption || null,
+      taken_on: new Date().toISOString().slice(0, 10),
     });
     await supabase.from("audit_logs").insert({
       user_id: user.id,
@@ -87,6 +130,9 @@ export default function PhotosPage() {
     setFile(null);
     setCaption("");
     setSymptomId("");
+    setBodyArea("");
+    setContextNotes("");
+    setConsent(false);
     setBusy(false);
     await load();
   }
@@ -103,7 +149,7 @@ export default function PhotosPage() {
 
       <form onSubmit={upload} className="card max-w-2xl space-y-4">
         <div>
-          <label className="label">Photo (JPG/PNG)</label>
+          <label className="label"><Bi k="photos.file" /></label>
           <input
             className="input"
             type="file"
@@ -112,9 +158,39 @@ export default function PhotosPage() {
             required
           />
         </div>
+        <div>
+          <label className="label"><Bi k="photos.what" /> *</label>
+          <select
+            className="input"
+            value={bodyArea}
+            onChange={(e) => setBodyArea(e.target.value)}
+            required
+          >
+            <option value="">Select area…</option>
+            {BODY_AREAS.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </div>
+        {bodyArea && (
+          <div>
+            <label className="label">
+              Helpful details for the doctor (the photo alone can&apos;t say this)
+            </label>
+            <textarea
+              className="input"
+              rows={2}
+              value={contextNotes}
+              onChange={(e) => setContextNotes(e.target.value)}
+              placeholder={AREA_PROMPTS[bodyArea]}
+            />
+          </div>
+        )}
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label className="label">Caption</label>
+            <label className="label"><Bi k="photos.caption" /></label>
             <input
               className="input"
               value={caption}
@@ -123,7 +199,7 @@ export default function PhotosPage() {
             />
           </div>
           <div>
-            <label className="label">Link to a symptom (optional)</label>
+            <label className="label"><Bi k="photos.linkSymptom" /></label>
             <select
               className="input"
               value={symptomId}
@@ -143,11 +219,27 @@ export default function PhotosPage() {
             {error}
           </p>
         )}
-        <button className="btn-primary" disabled={busy || !file}>
+        <label className="flex items-start gap-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-calm-600"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            required
+          />
+          <span>
+            I agree to store this photo privately in {activeMember.full_name}
+            &apos;s health record. It stays in private storage, visible only to
+            this account, and can be deleted anytime.
+          </span>
+        </label>
+        <button className="btn-primary" disabled={busy || !file || !consent || !bodyArea}>
           {busy ? "Uploading…" : "Upload photo"}
         </button>
         <p className="text-xs text-slate-500">
-          Photos are stored privately — only your account can view them.
+          📷 Photos help documentation — they are <strong>not</strong> a
+          diagnosis. No AI ever looks at these images; they exist so a real
+          doctor can see change over time. Stored privately with expiring links.
         </p>
       </form>
 

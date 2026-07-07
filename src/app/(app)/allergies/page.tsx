@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Allergy } from "@/lib/types";
+import { Bi } from "@/lib/i18n";
 
 const SEVERITY_STYLE: Record<string, string> = {
   mild: "bg-calm-100 text-calm-800",
@@ -77,7 +78,7 @@ export default function AllergiesPage() {
       <form onSubmit={save} className="card max-w-2xl space-y-4">
         <div className="grid md:grid-cols-3 gap-4">
           <div>
-            <label className="label">Allergic to *</label>
+            <label className="label"><Bi k="alg.allergen" /> *</label>
             <input
               className="input"
               value={form.allergen}
@@ -87,7 +88,7 @@ export default function AllergiesPage() {
             />
           </div>
           <div>
-            <label className="label">Type</label>
+            <label className="label"><Bi k="alg.type" /></label>
             <select
               className="input"
               value={form.category}
@@ -100,7 +101,7 @@ export default function AllergiesPage() {
             </select>
           </div>
           <div>
-            <label className="label">Severity</label>
+            <label className="label"><Bi k="alg.severity" /></label>
             <select
               className="input"
               value={form.severity}
@@ -114,7 +115,7 @@ export default function AllergiesPage() {
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <label className="label">What happens? (reaction)</label>
+            <label className="label"><Bi k="alg.reaction" /></label>
             <input
               className="input"
               value={form.reaction}
@@ -123,7 +124,7 @@ export default function AllergiesPage() {
             />
           </div>
           <div>
-            <label className="label">First noticed on</label>
+            <label className="label"><Bi k="alg.noticedOn" /></label>
             <input
               className="input"
               type="date"

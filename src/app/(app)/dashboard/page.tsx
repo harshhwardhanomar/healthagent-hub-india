@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Symptom, Medication, Vital } from "@/lib/types";
+import { companionDashboardNote } from "@/lib/council/companion";
+import LifestyleSnapshot from "@/components/LifestyleSnapshot";
 
 export default function DashboardPage() {
   const { activeMember, loading } = useMember();
@@ -73,6 +75,13 @@ export default function DashboardPage() {
         title={`Namaste 🙏 — ${activeMember.full_name}'s Health Home`}
         subtitle="A calm overview of recent health activity."
       />
+
+      {/* Health Companion note — quiet warmth, honest nudge, never alarm (M-014) */}
+      <div className="card border-calm-200 bg-calm-50/50 text-sm text-slate-700">
+        🤗 {companionDashboardNote(activeMember.full_name, symptoms.length)}
+      </div>
+
+      <LifestyleSnapshot memberId={activeMember.id} />
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

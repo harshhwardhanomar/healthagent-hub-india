@@ -14,11 +14,17 @@ Last updated: 2026-07-07
 ```markdown
 ## YYYY-MM-DD — Short title
 
+### Meeting Type
+- Family feedback | Doctor conversation | Advisor/legal | Working session | Other.
+
 ### Attendees
 - Who was there (and their role: family user, doctor, advisor…).
 
-### Topics Discussed
-- The 2–5 things actually talked about.
+### Agenda
+- What the meeting was *supposed* to cover (1–3 lines; "none — spontaneous" is valid).
+
+### Discussion
+- The 2–5 things actually talked about, and the interesting points made.
 
 ### Decisions Made
 - Only real decisions. If none, write "None" — that's honest and common.
@@ -36,11 +42,17 @@ Last updated: 2026-07-07
 
 ## 2026-07-07 — Founder documentation system kickoff
 
+### Meeting Type
+- Working session.
+
 ### Attendees
 - Aravind (founder)
 - AI assistant (documentation architect role)
 
-### Topics Discussed
+### Agenda
+- Set up the founder operating system and the proposal workflow.
+
+### Discussion
 - Transition from "building an app" to "building a software company".
 - Founder operating system: bible, daily log, meeting notes, brainstorming, parking lot.
 - Proposal workflow and how it feeds ADRs.

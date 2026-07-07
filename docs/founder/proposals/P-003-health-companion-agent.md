@@ -44,11 +44,11 @@ Hard scope edges (the two absolute rules):
 - Tone consistency across contexts is hard; a companion that's warm in chat but robotic in reports feels broken.
 - Always-on presence must not become noise — quiet by default, present when useful.
 
-## Engineering Complexity
+## Engineering Impact
 
 **Large.** This is a cross-cutting layer, not one agent slot: presence across dashboard, timeline, report views, and council; trend-awareness to celebrate/contextualize honestly; carefully-designed tone system with forbidden-vocabulary rules; extensive scenario testing (especially emergency-adjacent ones). Realistically after P-001/P-002, and after the real-LLM transition — a canned mock cannot fake empathy credibly.
 
-## Medical/Safety Impact
+## Medical Impact
 
 The most safety-sensitive proposal of the three. Guardrails:
 1. Emergency gate strictly upstream and unmodifiable by companion logic — architecturally, the companion cannot intercept or rewrite emergency output.
@@ -58,7 +58,11 @@ The most safety-sensitive proposal of the three. Guardrails:
 5. Distress signals in companion conversations route to the same red-flag handling as everywhere else, including self-harm phrasing.
 6. Scenario test suite for "comforting during emergencies" becomes a mandatory section of `/operations/testing-checklist.md` before ship.
 
-## User Impact
+## Privacy Impact
+
+Bigger than P-001/P-002: an *always-on* presence continuously reads timeline and trend data, which is a different contract than answering an asked question. Likely needs its **own consent scope** (flagged in Questions) rather than riding on `ai_council`. Companion observations must stay within existing storage and RLS; nothing leaves Supabase Mumbai; and the companion never surfaces one family member's data while another member is using the app beyond what current screens already show.
+
+## User Experience Impact
 
 The 11 pm worried family member gets calm grounded in their own data instead of a search-engine spiral. The parent gets a report explained kindly. The Family Health Manager gets acknowledgment that the work of caring is seen. Failure modes users would notice: occasional tonal misses (awkward, acceptable) versus urgency-softening (catastrophic, gated against by design and testing).
 

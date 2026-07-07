@@ -1,0 +1,27 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HealthAgent Hub India">
+  <!-- Vector rendition of the approved emblem: meditating sage with a subtle
+       stethoscope, saffron shawl, lotus seat, tricolor-flow ring. Simplified
+       so it stays readable at sidebar/favicon sizes. -->
+  <circle cx="60" cy="60" r="57" fill="#FFF8ED"/>
+  <!-- tricolor flow ring: saffron sweep (left/top), green sweep (right/bottom) -->
+  <path d="M22 88 Q6 60 22 34 Q38 10 60 8 Q34 16 28 44 Q24 68 34 92 Q28 92 22 88 Z" fill="#F6B56B"/>
+  <path d="M98 32 Q114 60 98 86 Q82 110 60 112 Q86 104 92 76 Q96 52 86 28 Q92 28 98 32 Z" fill="#8BCFA3"/>
+  <!-- lotus seat -->
+  <path d="M28 88 Q42 76 60 76 Q78 76 92 88 Q76 96 60 96 Q44 96 28 88 Z" fill="#E8D8BD"/>
+  <path d="M38 86 Q49 76 60 76 Q71 76 82 86 Q71 91 60 91 Q49 91 38 86 Z" fill="#FFF8ED"/>
+  <!-- sage: head with topknot, robed body, folded legs -->
+  <circle cx="60" cy="37" r="9.5" fill="#2F5D7C"/>
+  <circle cx="60" cy="26.5" r="3.4" fill="#2F5D7C"/>
+  <path d="M40 78 Q41 54 60 52 Q79 54 80 78 Q70 72 60 72 Q50 72 40 78 Z" fill="#2F5D7C"/>
+  <!-- folded arms/legs line -->
+  <path d="M42 76 Q60 66 78 76" fill="none" stroke="#FFF8ED" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- saffron shawl across the shoulder -->
+  <path d="M52 53 Q64 56 70 66 Q73 71 72 76 Q66 68 58 63 Q52 60 50 55 Z" fill="#F6B56B"/>
+  <!-- subtle stethoscope: ivory curve around the neck to a listening dot -->
+  <path d="M53 50 Q56 58 60 60 Q64 58 67 50" fill="none" stroke="#FFF8ED" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="60" cy="63" r="2.6" fill="#FFF8ED" stroke="#2F5D7C" stroke-width="1"/>
+  <!-- gentle health-data dots rising on the green side -->
+  <circle cx="86" cy="44" r="2.2" fill="#2F5D7C" opacity="0.55"/>
+  <circle cx="91" cy="37" r="2.2" fill="#F6B56B"/>
+  <circle cx="96" cy="30" r="2.2" fill="#8BCFA3"/>
+</svg>

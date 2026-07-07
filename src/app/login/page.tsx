@@ -50,11 +50,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-calm-50 to-sand-50">
       <div className="w-full max-w-md space-y-5">
-        <div className="text-center space-y-1">
-          <div className="text-4xl">🌿</div>
-          <h1 className="text-2xl font-bold text-calm-900">
-            HealthAgent Hub India
-          </h1>
+        <div className="text-center space-y-2">
+          {/* The approved brand artwork, used as-is. It carries the name and
+              tagline itself, so no duplicate text heading is rendered here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-full.png"
+            alt="HealthAgent Hub India — Wisdom, Science, Care. Holistic health, smarter journeys, stronger families."
+            className="w-64 max-w-full mx-auto rounded-2xl"
+          />
           <p className="text-sm text-slate-500">
             Your family&apos;s private health companion
           </p>

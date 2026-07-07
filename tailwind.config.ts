@@ -5,24 +5,39 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Calming palette: soft teal + warm neutrals
+        // Approved brand palette (docs/brand/color-system.md):
+        // calm = trust navy (#2F5D7C core) · sand = warm ivory/lotus beige.
+        // Same scale names as before so every component re-themes without code changes.
         calm: {
-          50: "#f0fafa",
-          100: "#d8f0f0",
-          200: "#b0e0e0",
-          300: "#7cc7c8",
-          400: "#4aa8aa",
-          500: "#328d8f",
-          600: "#287173",
-          700: "#245c5e",
-          800: "#214a4c",
-          900: "#1f3e40",
+          50: "#f2f6f9",
+          100: "#e2ecf2",
+          200: "#c3d8e4",
+          300: "#94b8cc",
+          400: "#5f8dab",
+          500: "#40708f",
+          600: "#2F5D7C",
+          700: "#274d67",
+          800: "#213f54",
+          900: "#1c3546",
         },
         sand: {
-          50: "#faf9f6",
-          100: "#f3f0e9",
-          200: "#e5dfd2",
+          50: "#FFF8ED",
+          100: "#F7EDDA",
+          200: "#E8D8BD",
         },
+        saffron: {
+          soft: "#FBE3C6",
+          DEFAULT: "#F6B56B",
+          deep: "#D98F3A",
+        },
+        leaf: {
+          soft: "#E3F4EA",
+          DEFAULT: "#8BCFA3",
+          deep: "#4E9A6E",
+        },
+        charcoal: "#263238",
+        // Emergency/alert colors are deliberately OUTSIDE the brand palette —
+        // urgency keeps its own unmistakable channel (never soften these).
         alert: {
           soft: "#fef2f2",
           strong: "#b91c1c",

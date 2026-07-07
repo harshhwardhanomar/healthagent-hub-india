@@ -1,0 +1,17 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HealthAgent Hub India — Parivar Mandala concept">
+  <!-- Concept 3 "Parivar Mandala": family rings around a calm center;
+       a small soft plus formed by negative space; quiet and geometric. -->
+  <circle cx="60" cy="60" r="56" fill="#FFF8ED"/>
+  <!-- family rings: three generations, tricolor-warm but not a flag -->
+  <circle cx="60" cy="60" r="46" fill="none" stroke="#F6B56B" stroke-width="4" stroke-dasharray="210 80" stroke-linecap="round" transform="rotate(-50 60 60)"/>
+  <circle cx="60" cy="60" r="36" fill="none" stroke="#E8D8BD" stroke-width="4" stroke-dasharray="160 66" stroke-linecap="round" transform="rotate(130 60 60)"/>
+  <circle cx="60" cy="60" r="26" fill="none" stroke="#8BCFA3" stroke-width="4" stroke-dasharray="115 48" stroke-linecap="round" transform="rotate(-50 60 60)"/>
+  <!-- calm center: rounded soft-plus (care cue, not hospital red) -->
+  <rect x="52" y="42" width="16" height="36" rx="8" fill="#2F5D7C"/>
+  <rect x="42" y="52" width="36" height="16" rx="8" fill="#2F5D7C"/>
+  <circle cx="60" cy="60" r="6" fill="#FFF8ED"/>
+  <!-- three data dots at the ring openings: the record connecting the family -->
+  <circle cx="60" cy="12.5" r="2.6" fill="#2F5D7C"/>
+  <circle cx="97" cy="43" r="2.4" fill="#F6B56B"/>
+  <circle cx="34" cy="90" r="2.4" fill="#8BCFA3"/>
+</svg>
