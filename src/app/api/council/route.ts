@@ -19,6 +19,9 @@ import { createClient } from "@/lib/supabase/server";
 import { detectEmergency } from "@/lib/emergency";
 import { runCouncil } from "@/lib/council/engine";
 
+const AI_COUNCIL_CONSENT_BLOCKED_COPY =
+  "Turn on AI Council consent in Settings to use this feature.";
+
 export async function POST(req: Request) {
   const supabase = createClient();
 
@@ -44,8 +47,11 @@ export async function POST(req: Request) {
     .eq("user_id", user.id)
     .eq("consent_type", "ai_council")
     .maybeSingle();
-  if (!consent?.granted)
-    return NextResponse.json({ error: "consent_required" }, { status: 403 });
+  if (consent?.granted !== true)
+    return NextResponse.json(
+      { error: "consent_required", message: AI_COUNCIL_CONSENT_BLOCKED_COPY },
+      { status: 403 }
+    );
 
   // 3) Emergency gate — before ANY engine/model work. No exceptions, ever.
   if (detectEmergency(body.question)) {

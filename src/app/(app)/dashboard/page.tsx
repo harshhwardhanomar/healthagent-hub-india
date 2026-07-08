@@ -7,6 +7,7 @@ import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Symptom, Medication, Vital } from "@/lib/types";
 import { companionDashboardNote } from "@/lib/council/companion";
+import { Bi } from "@/lib/i18n";
 import LifestyleSnapshot from "@/components/LifestyleSnapshot";
 
 export default function DashboardPage() {
@@ -80,6 +81,29 @@ export default function DashboardPage() {
       <div className="card border-calm-200 bg-calm-50/50 text-sm text-slate-700">
         🤗 {companionDashboardNote(activeMember.full_name, symptoms.length)}
       </div>
+
+      {/* Talk to Health Companion — intake conversation (investor POC) */}
+      <Link
+        href="/companion"
+        className="card block border-calm-200 hover:shadow-md transition-shadow"
+      >
+        <div className="flex items-center gap-4">
+          <div className="text-3xl" aria-hidden>
+            💬
+          </div>
+          <div className="flex-1">
+            <div className="font-semibold text-calm-800">
+              <Bi k="companion.card.title" />
+            </div>
+            <p className="text-sm text-slate-600 mt-0.5">
+              Share a health concern in English, हिन्दी or Hinglish. The companion
+              listens, organises the details, and suggests the right doctor type
+              to consult — never a diagnosis.
+            </p>
+          </div>
+          <div className="text-calm-700 font-medium text-sm shrink-0">Start →</div>
+        </div>
+      </Link>
 
       <LifestyleSnapshot memberId={activeMember.id} />
 

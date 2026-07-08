@@ -24,6 +24,8 @@ const REC_AGENT = "specialist_recommendation";
 const DISCOVERY_AGENT = "hidden_symptom_discovery";
 const PREP_AGENT = "doctor_prep";
 const QC_AGENT = "quality_checker";
+const AI_COUNCIL_CONSENT_BLOCKED_COPY =
+  "Turn on AI Council consent in Settings to use this feature.";
 
 function calcAgeYears(dob: string | null): number | null {
   if (!dob) return null;
@@ -82,14 +84,14 @@ export default function CouncilPage() {
         .eq("user_id", user.id)
         .eq("consent_type", "ai_council")
         .maybeSingle();
-      setConsented(data ? data.granted : null);
+      setConsented(data?.granted === true);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
-    if (!activeMember || !question.trim()) return;
+    if (!activeMember || !question.trim() || consented !== true) return;
 
     // Emergency gate — before anything else, always.
     if (detectEmergency(question)) {
@@ -197,10 +199,9 @@ export default function CouncilPage() {
         subtitle={`A ${specialists.length + 1}-member council for ${activeMember.full_name} — only the relevant members answer each question (max ${SPECIALIST_CAP} specialists). They inform and prepare you; they never diagnose or prescribe.`}
       />
 
-      {consented === false && (
+      {consented !== true && (
         <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
-          AI Council consent is switched off in Settings. Turn it on to ask
-          questions.
+          {AI_COUNCIL_CONSENT_BLOCKED_COPY}
         </div>
       )}
 
@@ -216,11 +217,11 @@ export default function CouncilPage() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="e.g. Amma feels giddy in the mornings. What should we track and ask her doctor?"
-          disabled={consented === false}
+          disabled={consented !== true}
         />
         <button
           className="btn-primary"
-          disabled={thinking || consented === false || !question.trim()}
+          disabled={thinking || consented !== true || !question.trim()}
         >
           {thinking ? <Bi k="council.thinking" /> : <Bi k="council.ask" />}
         </button>

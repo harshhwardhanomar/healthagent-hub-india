@@ -104,5 +104,7 @@
   "emergencyMH.body": "What you wrote sounds heavy, and you should not carry it alone. Please talk to someone trained for exactly this, right now — the call is free, confidential, and they will not judge you. If there is any immediate danger, call 112 first.",
   "emergencyMH.paused": "The AI Council has been paused — this needs a human, and humans are available at these numbers day and night.",
   "consent.aiCouncilLabel": "Allow the AI Council to read health entries",
-  "consent.aiCouncilDetail": "The council uses your entries to give general information and doctor-visit preparation. It never diagnoses."
+  "consent.aiCouncilDetail": "The council uses your entries to give general information and doctor-visit preparation. It never diagnoses.",
+  "nav.companion": "Health Companion",
+  "companion.card.title": "Talk to Health Companion"
 }

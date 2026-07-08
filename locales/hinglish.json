@@ -104,5 +104,7 @@
   "emergencyMH.body": "Aapne jo likha hai wo bhari lagta hai, aur ise akele uthane ki zaroorat nahi hai. Kripya abhi unse baat kijiye jo bilkul isi ke liye trained hain — call free hai, poori tarah private hai, aur koi aap par judgment nahi karega. Agar turant koi khatra hai to pehle 112 par call karein.",
   "emergencyMH.paused": "AI Council rok di gayi hai — is waqt ek insaan ki zaroorat hai, aur ye numbers din-raat available hain.",
   "consent.aiCouncilLabel": "AI Council ko health entries padhne ki permission dein",
-  "consent.aiCouncilDetail": "Council aapki entries se general jaankari aur doctor visit ki taiyari mein madad karti hai. Ye kabhi bimari nahi batati."
+  "consent.aiCouncilDetail": "Council aapki entries se general jaankari aur doctor visit ki taiyari mein madad karti hai. Ye kabhi bimari nahi batati.",
+  "nav.companion": "Health Saathi",
+  "companion.card.title": "Health Saathi se baat karein"
 }

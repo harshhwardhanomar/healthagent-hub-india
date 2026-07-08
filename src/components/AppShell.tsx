@@ -11,6 +11,7 @@ import { useI18n, LANGUAGES, Bi } from "@/lib/i18n";
 // Labels come from the translation files (M-021/M-022); keys map to locales/*.json.
 const NAV = [
   { href: "/dashboard", key: "nav.home", icon: "🏠" },
+  { href: "/companion", key: "nav.companion", icon: "💬" },
   { href: "/profile", key: "nav.profile", icon: "🪪" },
   { href: "/timeline", key: "nav.timeline", icon: "🗓️" },
   { href: "/symptoms", key: "nav.symptoms", icon: "📝" },
