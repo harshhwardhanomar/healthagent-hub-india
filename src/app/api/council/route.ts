@@ -20,7 +20,7 @@ import { detectEmergency } from "@/lib/emergency";
 import { runCouncil } from "@/lib/council/engine";
 
 const AI_COUNCIL_CONSENT_BLOCKED_COPY =
-  "Turn on AI Council consent in Settings to use this feature.";
+  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
 
 export async function POST(req: Request) {
   const supabase = createClient();

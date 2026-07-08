@@ -184,9 +184,13 @@ export default function PhotosPage() {
             className="input"
             type="file"
             accept="image/*"
+            capture="environment"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             required
           />
+          <p className="mt-1 text-xs text-slate-500">
+            On mobile, you can take a photo or choose from gallery.
+          </p>
         </div>
         <div>
           <label className="label"><Bi k="photos.what" /> *</label>

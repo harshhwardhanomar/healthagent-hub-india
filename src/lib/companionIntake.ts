@@ -44,6 +44,143 @@ export const FIXED_DOCTOR_TYPES = [
 ] as const;
 export type DoctorType = (typeof FIXED_DOCTOR_TYPES)[number];
 
+export type SpecialistGuideId =
+  | "general"
+  | "dermatology"
+  | "pediatrics"
+  | "dentistry"
+  | "gynecology"
+  | "psychology";
+
+export type SpecialistGuide = {
+  id: SpecialistGuideId;
+  label: string;
+  doctorType: DoctorType;
+  matchTerms: string[];
+  questions: string[];
+  tellDoctor: string[];
+};
+
+export const SPECIALIST_GUIDES: SpecialistGuide[] = [
+  {
+    id: "general",
+    label: "General Physician-style guidance",
+    doctorType: "General Physician",
+    matchTerms: ["general physician", "gp", "general doctor", "physician"],
+    questions: [
+      "When did this start, and is it improving, worsening, or staying the same?",
+      "How much is it affecting daily life on a 1 to 10 scale?",
+      "Any fever, breathlessness, fainting, severe pain, or other warning signs?",
+      "Any known conditions, recent reports, or medicines currently being taken?",
+    ],
+    tellDoctor: [
+      "Exact start date and how it has changed.",
+      "Severity and what makes it better or worse.",
+      "Known conditions, reports, allergies, and medicine names.",
+    ],
+  },
+  {
+    id: "dermatology",
+    label: "Dermatologist-style guidance",
+    doctorType: "Dermatologist",
+    matchTerms: ["dermat", "skin", "hair", "rash", "scalp", "itch", "itching", "pimple", "acne"],
+    questions: [
+      "Where exactly is it visible, and since when?",
+      "Is it itching, burning, painful, flaky, spreading, or staying in one place?",
+      "Any fever, swelling, pus, bleeding, or fast worsening?",
+      "Any new soap, oil, hair product, cream, food, or medicine used recently?",
+      "Can you add a clear dated photo in Symptom Photos for the doctor to compare later?",
+    ],
+    tellDoctor: [
+      "Location, duration, and whether it is spreading.",
+      "Itching, burning, pain, flaking, discharge, or fever if present.",
+      "Recent product, food, cream, or medicine changes.",
+      "A dated photo if available.",
+    ],
+  },
+  {
+    id: "pediatrics",
+    label: "Pediatrician-style guidance",
+    doctorType: "Pediatrician",
+    matchTerms: ["child", "baby", "pediatric", "paediatric", "kid", "toddler", "infant"],
+    questions: [
+      "How old is the child, and when did this start?",
+      "Is there measured fever, reduced feeding, vomiting, loose motion, rash, or unusual sleepiness?",
+      "Is breathing normal, and is the child active or unusually dull?",
+      "Any recent vaccine, new food, travel, or sick contact?",
+    ],
+    tellDoctor: [
+      "Child age, exact start time, and measured temperature if any.",
+      "Feeding, fluids, urine, activity level, and breathing.",
+      "Recent vaccines, new foods, travel, and sick contacts.",
+    ],
+  },
+  {
+    id: "dentistry",
+    label: "Dentist-style guidance",
+    doctorType: "Dentist",
+    matchTerms: ["teeth", "tooth", "gum", "gums", "dental", "dentist", "mouth"],
+    questions: [
+      "Which tooth or gum area is troubling you, and since when?",
+      "Is there pain with hot, cold, sweet food, chewing, or at night?",
+      "Any gum bleeding, facial swelling, pus, bad smell, fever, or difficulty opening the mouth?",
+      "Any recent injury, dental procedure, or food stuck in that area?",
+    ],
+    tellDoctor: [
+      "Exact tooth/gum area and duration.",
+      "Triggers such as hot, cold, sweet food, chewing, or night pain.",
+      "Swelling, bleeding, pus, fever, or difficulty opening the mouth.",
+    ],
+  },
+  {
+    id: "gynecology",
+    label: "Gynecologist-style guidance",
+    doctorType: "Gynecologist",
+    matchTerms: ["period", "periods", "pregnancy", "pregnant", "women's health", "womens health", "cycle", "bleeding"],
+    questions: [
+      "What is the main concern: cycle timing, bleeding, pain, discharge, pregnancy-related worry, or something else?",
+      "When was the last period, and is this pattern usual or new?",
+      "Any heavy bleeding, severe pain, fainting, fever, or pregnancy possibility?",
+      "Any recent test, report, contraception, or medicine name to mention?",
+    ],
+    tellDoctor: [
+      "Last period date, cycle pattern, and what changed.",
+      "Bleeding amount, pain severity, fever, fainting, or pregnancy possibility.",
+      "Relevant tests, reports, contraception, and medicine names.",
+    ],
+  },
+  {
+    id: "psychology",
+    label: "Psychologist-style guidance",
+    doctorType: "Psychologist",
+    matchTerms: ["stress", "anxiety", "low mood", "sleep", "panic", "worried", "worry", "sad"],
+    questions: [
+      "How long has this been going on, and what seems to trigger it?",
+      "How are sleep, appetite, energy, work/school, and relationships affected?",
+      "Is there someone trusted you can talk to today?",
+      "Any thoughts of self-harm or feeling unsafe right now?",
+    ],
+    tellDoctor: [
+      "Duration, triggers, and daily impact.",
+      "Sleep, appetite, energy, work/school, and relationship changes.",
+      "Whether there is support at home and any safety concern.",
+    ],
+  },
+];
+
+export function getSpecialistGuide(id: SpecialistGuideId): SpecialistGuide {
+  return SPECIALIST_GUIDES.find((g) => g.id === id) ?? SPECIALIST_GUIDES[0];
+}
+
+export function detectSpecialistGuide(text: string): SpecialistGuide | null {
+  const padded = ` ${text.toLowerCase()} `;
+  return (
+    SPECIALIST_GUIDES.find((guide) =>
+      guide.id !== "general" && guide.matchTerms.some((term) => padded.includes(term))
+    ) ?? null
+  );
+}
+
 // Council specialties that are NOT in the fixed list map to General Physician
 // (safe default: a GP can always examine first and refer onward).
 const SPECIALTY_TO_FIXED: Record<string, DoctorType> = {
@@ -432,6 +569,53 @@ export function sendToCouncil(
     urgencyNote: scrub(rec.urgencyNote),
     relatedQuestions: relatedQuestions.map((q) => ({ ...q, question: scrub(q.question), why: scrub(q.why) })),
     doctorPrep: doctorPrep.map(scrub),
+    disclaimer: COMPANION_DISCLAIMER,
+  };
+}
+
+export function specialistGuideToCouncilResult(
+  guide: SpecialistGuide,
+  notes: string,
+  ageYears: number | null
+): CompanionCouncilResult {
+  if (detectEmergency(notes)) {
+    return {
+      status: "stopped_emergency",
+      doctorType: "General Physician",
+      reason: "",
+      urgency: "emergency",
+      urgencyNote: "",
+      relatedQuestions: [],
+      doctorPrep: [],
+      disclaimer: COMPANION_DISCLAIMER,
+    };
+  }
+
+  const hasNotes = notes.trim().length > 0;
+  const childNote =
+    guide.id === "pediatrics" || (ageYears !== null && ageYears < 12)
+      ? " For children, earlier medical review is safer if symptoms worsen or the child seems unusually dull."
+      : "";
+
+  return {
+    status: "completed",
+    doctorType: guide.doctorType,
+    reason: scrub(
+      hasNotes
+        ? `Based on the pattern you described and the notes you added, ${guide.doctorType} is a reasonable doctor type to consider. This is based on the pattern, not a diagnosis.`
+        : `${guide.doctorType} is a reasonable doctor type to consider for this topic. This is based on the pattern, not a diagnosis.`
+    ),
+    urgency: "routine",
+    urgencyNote: scrub(
+      `Book routine care unless symptoms are severe, fast-worsening, or match an emergency warning sign.${childNote}`
+    ),
+    relatedQuestions: guide.questions.slice(0, 5).map((question) => ({
+      question: scrub(question),
+      why: "This is a useful detail to tell the doctor; it does not diagnose anything.",
+      redFlagPriority: question.toLowerCase().includes("self-harm") || question.toLowerCase().includes("fever"),
+      suggestsPhoto: guide.id === "dermatology" && question.toLowerCase().includes("photo"),
+    })),
+    doctorPrep: guide.tellDoctor.map(scrub),
     disclaimer: COMPANION_DISCLAIMER,
   };
 }

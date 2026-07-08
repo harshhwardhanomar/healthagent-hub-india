@@ -18,17 +18,23 @@ import {
   CompanionCouncilResult,
   DEMO_STORIES,
   ExtractedHealthContext,
+  SPECIALIST_GUIDES,
+  SpecialistGuide,
+  SpecialistGuideId,
   companionText,
+  detectSpecialistGuide,
   extractHealthContext,
+  getSpecialistGuide,
   relatedQuestionKey,
   sendToCouncil,
+  specialistGuideToCouncilResult,
 } from "@/lib/companionIntake";
 
 type Msg = { role: "user"; text: string } | { role: "companion"; key: string };
 
 const TOTAL_USER_TURNS = 5; // main concern + 4 answers
 const AI_COUNCIL_CONSENT_BLOCKED_COPY =
-  "Turn on AI Council consent in Settings to use this feature.";
+  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
 
 function calcAgeYears(dob: string | null): number | null {
   if (!dob) return null;
@@ -56,6 +62,8 @@ export default function CompanionPage() {
   const [result, setResult] = useState<CompanionCouncilResult | null>(null);
   const [storyId, setStoryId] = useState<string | null>(null);
   const [consented, setConsented] = useState<boolean | null>(null);
+  const [selectedGuide, setSelectedGuide] = useState<SpecialistGuide | null>(null);
+  const [guideNotes, setGuideNotes] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
   const userTurns = msgs.filter((m) => m.role === "user") as { role: "user"; text: string }[];
@@ -91,6 +99,8 @@ export default function CompanionPage() {
     setResult(null);
     setStoryId(null);
     setRelKey("q_related_generic");
+    setSelectedGuide(null);
+    setGuideNotes("");
   }
 
   function startStory(id: string) {
@@ -98,6 +108,12 @@ export default function CompanionPage() {
     setStoryId(id);
     const story = DEMO_STORIES.find((s) => s.id === id);
     if (story) setInput(story.turns[0] ?? "");
+  }
+
+  function selectGuide(id: SpecialistGuideId) {
+    setSelectedGuide(getSpecialistGuide(id));
+    setResult(null);
+    if (phase === "review" || phase === "council") setPhase("chat");
   }
 
   function send(e: React.FormEvent) {
@@ -112,6 +128,12 @@ export default function CompanionPage() {
       setPhase("emergency");
       setInput("");
       return;
+    }
+
+    const detectedGuide = detectSpecialistGuide(text);
+    if (detectedGuide) {
+      setSelectedGuide(detectedGuide);
+      setResult(null);
     }
 
     const turnNo = userTurns.length + 1; // this message's user-turn number
@@ -138,6 +160,33 @@ export default function CompanionPage() {
     // Demo story: pre-fill the next scripted answer so the presenter just sends.
     const story = storyId ? DEMO_STORIES.find((s) => s.id === storyId) : null;
     setInput(story?.turns[turnNo] ?? "");
+  }
+
+  function handleGuideNotes() {
+    if (!selectedGuide || consented !== true) return;
+    const combinedNotes = [allUserText, guideNotes.trim()].filter(Boolean).join("\n");
+    if (detectEmergency(combinedNotes)) {
+      setEmVariant(isMentalHealthEmergency(combinedNotes) ? "mental_health" : "general");
+      setPhase("emergency");
+      return;
+    }
+    const extracted = extractHealthContext(
+      [...userTurns.map((m) => m.text), guideNotes.trim()].filter(Boolean),
+      relatedQuestionKey(combinedNotes)
+    );
+    const r = specialistGuideToCouncilResult(
+      selectedGuide,
+      combinedNotes,
+      calcAgeYears(activeMember?.date_of_birth ?? null)
+    );
+    if (r.status === "stopped_emergency") {
+      setEmVariant(isMentalHealthEmergency(combinedNotes) ? "mental_health" : "general");
+      setPhase("emergency");
+      return;
+    }
+    setCtx(extracted);
+    setResult(r);
+    setPhase("council");
   }
 
   function handleSendToCouncil() {
@@ -200,6 +249,25 @@ export default function CompanionPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-slate-500">Call a specialist guide:</span>
+        {SPECIALIST_GUIDES.map((guide) => (
+          <button
+            key={guide.id}
+            type="button"
+            onClick={() => selectGuide(guide.id)}
+            disabled={consented !== true || phase === "emergency"}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+              selectedGuide?.id === guide.id
+                ? "border-calm-600 bg-calm-600 text-white"
+                : "border-sand-200 bg-white text-slate-600 hover:bg-sand-50"
+            } disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            {guide.doctorType}
+          </button>
+        ))}
+      </div>
+
       {/* Chat */}
       <div className="card space-y-3">
         {/* Greeting — rendered live so language switches apply retroactively */}
@@ -231,6 +299,48 @@ export default function CompanionPage() {
             The companion conversation has been paused — this needs real-world help
             first. No recommendation will be shown.
           </p>
+        )}
+
+        {selectedGuide && phase !== "emergency" && (
+          <div className="rounded-2xl border border-calm-200 bg-calm-50/70 p-4 text-sm text-slate-700 space-y-3">
+            <div>
+              <div className="text-xs font-semibold uppercase text-calm-700">
+                {selectedGuide.label}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Mock specialist guide only, not a doctor consultation. It helps prepare notes for a doctor-type recommendation.
+              </p>
+            </div>
+            <ol className="list-decimal space-y-1 pl-5">
+              {selectedGuide.questions.slice(0, 5).map((question) => (
+                <li key={question}>{question}</li>
+              ))}
+            </ol>
+            <div className="space-y-2">
+              <label htmlFor="guide-notes" className="block text-xs font-semibold text-slate-600">
+                Notes from these questions
+              </label>
+              <textarea
+                id="guide-notes"
+                className="input min-h-[96px] w-full"
+                value={guideNotes}
+                onChange={(e) => setGuideNotes(e.target.value)}
+                placeholder="Add what you want the guide to remember for this session..."
+                disabled={consented !== true}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleGuideNotes}
+                disabled={consented !== true || !selectedGuide}
+              >
+                Use these notes for doctor-type guidance
+              </button>
+              <p className="text-xs text-slate-500">
+                Doctor type only. This does not diagnose, prescribe, or suggest medicines.
+              </p>
+            </div>
+          </div>
         )}
 
         {phase === "chat" && (
@@ -339,8 +449,9 @@ export default function CompanionPage() {
           </div>
 
           <div>
-            <div className="text-xs text-slate-500">Doctor type to consult</div>
+            <div className="text-xs text-slate-500">Doctor type worth consulting</div>
             <div className="text-xl font-bold text-calm-800">{result.doctorType}</div>
+            <div className="text-xs text-slate-500 mt-3">Why</div>
             <p className="text-sm text-slate-600 mt-1">{result.reason}</p>
             <p className="text-xs text-slate-500 mt-1">{result.urgencyNote}</p>
           </div>
@@ -363,7 +474,7 @@ export default function CompanionPage() {
 
           <div>
             <div className="text-sm font-semibold text-calm-800 mb-1.5">
-              📄 Preparing for the doctor visit
+              📄 What to tell the doctor
             </div>
             <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
               {result.doctorPrep.map((p, i) => (

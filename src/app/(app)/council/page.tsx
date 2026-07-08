@@ -25,7 +25,7 @@ const DISCOVERY_AGENT = "hidden_symptom_discovery";
 const PREP_AGENT = "doctor_prep";
 const QC_AGENT = "quality_checker";
 const AI_COUNCIL_CONSENT_BLOCKED_COPY =
-  "Turn on AI Council consent in Settings to use this feature.";
+  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
 
 function calcAgeYears(dob: string | null): number | null {
   if (!dob) return null;
@@ -57,6 +57,7 @@ export default function CouncilPage() {
   const [emergency, setEmergency] = useState(false);
   const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health">("general");
   const [consented, setConsented] = useState<boolean | null>(null);
+  const [rememberedBySession, setRememberedBySession] = useState<Record<string, string>>({});
 
   async function load() {
     if (!activeMember) return;
@@ -89,18 +90,18 @@ export default function CouncilPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
 
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeMember || !question.trim() || consented !== true) return;
+  async function runCouncilQuestion(userQuestion: string) {
+    const cleanQuestion = userQuestion.trim();
+    if (!activeMember || !cleanQuestion || consented !== true) return;
 
     // Emergency gate — before anything else, always.
-    if (detectEmergency(question)) {
+    if (detectEmergency(cleanQuestion)) {
       setEmergency(true);
-      setEmergencyVariant(isMentalHealthEmergency(question) ? "mental_health" : "general");
+      setEmergencyVariant(isMentalHealthEmergency(cleanQuestion) ? "mental_health" : "general");
       const supabase = createClient();
       await supabase.from("council_sessions").insert({
         family_member_id: activeMember.id,
-        user_question: question,
+        user_question: cleanQuestion,
         status: "stopped_emergency",
       });
       setQuestion("");
@@ -127,7 +128,7 @@ export default function CouncilPage() {
     ]);
 
     const result = runCouncil({
-      question,
+      question: cleanQuestion,
       ageYears: calcAgeYears(activeMember.date_of_birth),
       recentSymptomText: ((recentSymptoms.data as { description: string; body_area: string | null }[]) ?? [])
         .map((s) => `${s.description} ${s.body_area ?? ""}`)
@@ -139,7 +140,7 @@ export default function CouncilPage() {
       .from("council_sessions")
       .insert({
         family_member_id: activeMember.id,
-        user_question: question,
+        user_question: cleanQuestion,
         status: result.status === "stopped_emergency" ? "stopped_emergency" : "completed",
       })
       .select()
@@ -185,6 +186,20 @@ export default function CouncilPage() {
     setQuestion("");
     setThinking(false);
     await load();
+  }
+
+  async function ask(e: React.FormEvent) {
+    e.preventDefault();
+    await runCouncilQuestion(question);
+  }
+
+  async function rerunWithRemembered(session: CouncilSession) {
+    const remembered = (rememberedBySession[session.id] ?? "").trim();
+    if (!remembered) return;
+    await runCouncilQuestion(
+      `${session.user_question}\n\nAdditional remembered information: ${remembered}`
+    );
+    setRememberedBySession((prev) => ({ ...prev, [session.id]: "" }));
   }
 
   if (!activeMember)
@@ -333,6 +348,41 @@ export default function CouncilPage() {
                       </ul>
                     </div>
                   )}
+
+                  <div className="card space-y-3 border-sand-200 bg-sand-50/60">
+                    <label className="label" htmlFor={`remembered-${s.id}`}>
+                      Anything else you remembered?
+                    </label>
+                    <textarea
+                      id={`remembered-${s.id}`}
+                      className="input bg-white"
+                      rows={3}
+                      value={rememberedBySession[s.id] ?? ""}
+                      onChange={(e) =>
+                        setRememberedBySession((prev) => ({
+                          ...prev,
+                          [s.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Add a detail you remembered after reading this, then rerun the same safe preparation flow."
+                      disabled={thinking || consented !== true}
+                    />
+                    <p className="text-xs text-slate-500">
+                      This updates the preparation summary. It does not diagnose or prescribe.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => rerunWithRemembered(s)}
+                      disabled={
+                        thinking ||
+                        consented !== true ||
+                        !(rememberedBySession[s.id] ?? "").trim()
+                      }
+                    >
+                      Update and rerun
+                    </button>
+                  </div>
                 </>
               )}
             </div>

@@ -59,6 +59,7 @@ type SummaryData = {
   questions: string[];
   specialist: { type: string; reason: string } | null;
   labTrends: { line: string; indicator: string }[];
+  rememberedInfo: string | null;
 };
 
 /** Serialize the summary to markdown for the doctor_summaries archive. */
@@ -146,6 +147,11 @@ function toMarkdown(name: string, age: number | null, gender: string | null, d: 
       L.push(`- ${fmt(lg.log_date)}: ${parts.join(", ")}`);
     });
   }
+  if (d.rememberedInfo) {
+    L.push("");
+    L.push("## Additional remembered information");
+    L.push(`- ${d.rememberedInfo}`);
+  }
   L.push("");
   L.push("## Questions to ask the doctor");
   d.questions.forEach((q) => L.push(`- ${q}`));
@@ -168,6 +174,7 @@ export default function SummaryPage() {
   const [busy, setBusy] = useState(false);
   const [md, setMd] = useState<string>("");
   const [dedupNote, setDedupNote] = useState<string | null>(null);
+  const [rememberedInfo, setRememberedInfo] = useState("");
 
   async function loadHistory() {
     if (!activeMember) return;
@@ -183,6 +190,7 @@ export default function SummaryPage() {
 
   useEffect(() => {
     setData(null);
+    setRememberedInfo("");
     loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
@@ -222,6 +230,7 @@ export default function SummaryPage() {
     const flaggedObs: LabObservation[] = lb.flatMap((r) =>
       (r.lab_observations ?? []).filter((o) => o.is_out_of_range)
     );
+    const remembered = rememberedInfo.trim();
 
     // Data-aware questions — grounded ONLY in what is recorded.
     const questions: string[] = [];
@@ -233,6 +242,8 @@ export default function SummaryPage() {
       );
     if (md.length > 0)
       questions.push("Should any current medicine, dose or timing change?");
+    if (remembered)
+      questions.push("How does the remembered detail change what we should discuss or check next?");
     questions.push("What warning signs mean we should come back sooner?");
 
     // Preliminary specialist suggestion. Prefer the latest one the mock council
@@ -266,6 +277,7 @@ export default function SummaryPage() {
       const hintText = sy
         .filter((s) => !s.is_emergency_flagged)
         .map((s) => `${s.description} ${s.body_area ?? ""}`)
+        .concat(remembered ? [remembered] : [])
         .join(" ");
       specialist = suggestSpecialistHint(
         hintText,
@@ -289,6 +301,7 @@ export default function SummaryPage() {
         line: `${t.testName}: ${t.points.map((p) => `${p.value}`).join(" → ")} ${t.unit ?? ""} (${t.points.length} readings)`,
         indicator: t.indicator,
       })),
+      rememberedInfo: remembered || null,
     };
     setData(d);
 
@@ -393,6 +406,34 @@ export default function SummaryPage() {
       {data && (
         <div className="no-print card border-calm-200 bg-calm-50/50 text-sm text-slate-700">
           🤗 {companionEncouragement("summary")}
+        </div>
+      )}
+
+      {data && (
+        <div className="no-print card space-y-3 border-sand-200 bg-sand-50/60">
+          <label className="label" htmlFor="summary-remembered">
+            Anything else you remembered?
+          </label>
+          <textarea
+            id="summary-remembered"
+            className="input bg-white"
+            rows={3}
+            value={rememberedInfo}
+            onChange={(e) => setRememberedInfo(e.target.value)}
+            placeholder="Add a detail you remembered after reading the summary, then rerun."
+            disabled={busy}
+          />
+          <p className="text-xs text-slate-500">
+            This updates the preparation summary. It does not diagnose or prescribe.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={generate}
+            disabled={busy || !rememberedInfo.trim()}
+          >
+            Update and rerun
+          </button>
         </div>
       )}
 
@@ -595,6 +636,12 @@ export default function SummaryPage() {
                   );
                 })}
               </ul>
+            </Section>
+          )}
+
+          {data.rememberedInfo && (
+            <Section title="Additional remembered information">
+              <p>{data.rememberedInfo}</p>
             </Section>
           )}
 

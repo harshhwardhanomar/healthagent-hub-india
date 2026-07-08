@@ -6,6 +6,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "./MemberContext";
 import Disclaimer from "./Disclaimer";
+import FloatingHealthCompanion from "./FloatingHealthCompanion";
 import { useI18n, LANGUAGES, Bi } from "@/lib/i18n";
 
 // Labels come from the translation files (M-021/M-022); keys map to locales/*.json.
@@ -169,6 +170,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Disclaimer />
           </div>
         </main>
+        <FloatingHealthCompanion />
       </div>
     </div>
   );
