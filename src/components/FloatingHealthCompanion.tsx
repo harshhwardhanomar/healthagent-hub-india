@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 const CONSENT_BLOCKED_COPY =
-  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
+  "Turn on AI Council consent in Settings to use this feature.";
 
 export default function FloatingHealthCompanion() {
   const pathname = usePathname();

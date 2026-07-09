@@ -81,7 +81,7 @@ type StructuredDraft = {
 
 const TOTAL_USER_TURNS = 5; // main concern + 4 answers
 const AI_COUNCIL_CONSENT_BLOCKED_COPY =
-  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
+  "Turn on AI Council consent in Settings to use this feature.";
 const INTAKE_CONFIRM_COPY = "I prepared this entry. Please confirm before saving.";
 const INTAKE_CATEGORY_LABELS: Record<IntakeCategory, string> = {
   symptom: "Symptoms",
