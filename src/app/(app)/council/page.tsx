@@ -15,10 +15,6 @@ import { REGISTRY, SPECIALIST_CAP } from "@/lib/council/registry";
 import { CouncilSession, AgentOutput } from "@/lib/types";
 import { Bi } from "@/lib/i18n";
 
-const EMOJI: Record<string, string> = Object.fromEntries(
-  REGISTRY.map((a) => [a.id, a.emoji])
-);
-
 // Special agent_output rows that carry structured JSON in `content`.
 const REC_AGENT = "specialist_recommendation";
 const DISCOVERY_AGENT = "hidden_symptom_discovery";
@@ -73,6 +69,11 @@ export default function CouncilPage() {
 
   useEffect(() => {
     load();
+    const draft = sessionStorage.getItem("healthagent.councilDraft");
+    if (draft) {
+      setQuestion(draft);
+      sessionStorage.removeItem("healthagent.councilDraft");
+    }
     (async () => {
       const supabase = createClient();
       const {
@@ -285,7 +286,7 @@ export default function CouncilPage() {
                     {agentMsgs.map((o, i) => (
                       <div key={i} className="card border-white/80 bg-white/90">
                         <div className="text-sm font-semibold text-calm-800 mb-1.5">
-                          {EMOJI[o.agent_name] ?? "💬"} {o.agent_label}
+                          {o.agent_label}
                         </div>
                         <p className="text-sm text-slate-600 leading-relaxed">
                           {o.content}
@@ -320,7 +321,7 @@ export default function CouncilPage() {
                   {discData && discData.length > 0 && (
                     <div className="card border-white/80 bg-white/90">
                       <div className="text-sm font-semibold text-calm-800 mb-1.5">
-                        🔍 Helpful details to note down (for your doctor, not for
+                        Helpful details to note down (for your doctor, not for
                         self-diagnosis)
                       </div>
                       <ul className="space-y-1.5">
@@ -339,7 +340,7 @@ export default function CouncilPage() {
                   {prepData && prepData.length > 0 && (
                     <div className="card border-white/80 bg-white/90">
                       <div className="text-sm font-semibold text-calm-800 mb-1.5">
-                        📄 Before the doctor visit
+                        Before the doctor visit
                       </div>
                       <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
                         {prepData.map((p, i) => (

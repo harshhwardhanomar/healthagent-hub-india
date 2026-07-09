@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "driver.js/dist/driver.css";
 
 export const metadata: Metadata = {
   title: "HealthAgent Hub India",

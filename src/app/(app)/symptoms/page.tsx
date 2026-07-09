@@ -9,6 +9,8 @@ import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { Symptom } from "@/lib/types";
 import { companionEncouragement } from "@/lib/council/companion";
 import { Bi } from "@/lib/i18n";
+import SectionIcon from "@/components/SectionIcon";
+import EmptyState from "@/components/EmptyState";
 
 export default function SymptomsPage() {
   const { activeMember } = useMember();
@@ -40,6 +42,24 @@ export default function SymptomsPage() {
 
   useEffect(() => {
     load();
+    const raw = sessionStorage.getItem("healthagent.symptomDraft");
+    if (raw) {
+      try {
+        const draft = JSON.parse(raw) as Partial<typeof form>;
+        setForm((current) => ({
+          ...current,
+          description: draft.description ?? current.description,
+          body_area: draft.body_area ?? current.body_area,
+          severity: typeof draft.severity === "number" ? draft.severity : current.severity,
+          duration_text: draft.duration_text ?? current.duration_text,
+          triggers: draft.triggers ?? current.triggers,
+          notes: draft.notes ?? current.notes,
+        }));
+      } catch {
+        // Ignore malformed local drafts; the normal empty form remains usable.
+      }
+      sessionStorage.removeItem("healthagent.symptomDraft");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
 
@@ -99,12 +119,13 @@ export default function SymptomsPage() {
       <PageHeader
         title="Symptom Tracker"
         subtitle={`Recording symptoms for ${activeMember.full_name}. Small details create big clarity for doctors.`}
+        section="symptoms"
       />
 
       {emergency && <EmergencyBanner variant={emergencyVariant} />}
 
       {!emergency && encouragement && (
-        <div className="card max-w-2xl border-calm-200 bg-calm-50/50 text-sm text-slate-700">
+        <div className="card flex max-w-2xl items-start gap-3 border-calm-200 bg-calm-50/50 text-sm text-slate-700">
           🤗 {encouragement}
         </div>
       )}

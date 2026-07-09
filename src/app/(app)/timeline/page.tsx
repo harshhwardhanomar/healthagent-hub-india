@@ -1,9 +1,5 @@
 "use client";
 
-// Health Journey Timeline (missions M-001/M-002).
-// A calm, chronological view of everything in one member's health vault.
-// Derived from existing tables at read time — no timeline table exists (ADR-001).
-
 import { useEffect, useMemo, useState } from "react";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
@@ -13,6 +9,8 @@ import {
   TimelineEventType,
   TIMELINE_TYPES,
 } from "@/lib/timeline";
+import SectionIcon, { SectionKey } from "@/components/SectionIcon";
+import EmptyState from "@/components/EmptyState";
 
 const DATE_PRESETS = [
   { key: "1m", label: "1 month", months: 1 },
@@ -25,6 +23,17 @@ const DATE_PRESETS = [
 const TYPE_META = Object.fromEntries(
   TIMELINE_TYPES.map((t) => [t.type, t])
 ) as Record<TimelineEventType, (typeof TIMELINE_TYPES)[number]>;
+
+const TYPE_SECTION: Record<TimelineEventType, SectionKey> = {
+  symptom: "symptoms",
+  medicine: "medicines",
+  allergy: "allergies",
+  lab: "labs",
+  vital: "vitals",
+  photo: "photos",
+  lifestyle: "lifestyle",
+  summary: "summary",
+};
 
 function monthLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", {
@@ -93,12 +102,11 @@ export default function TimelinePage() {
     return events.filter((e) => {
       if (!activeTypes.has(e.type)) return false;
       if (cutoff === null) return true;
-      if (e.date === null) return false; // undated events only appear in "All time"
+      if (e.date === null) return false;
       return new Date(e.date) >= cutoff;
     });
   }, [events, activeTypes, preset]);
 
-  // Group into month buckets (undated last), preserving sort order.
   const groups = useMemo(() => {
     const out: { label: string; items: TimelineEvent[] }[] = [];
     for (const e of visible) {
@@ -117,10 +125,10 @@ export default function TimelinePage() {
     <div className="space-y-6">
       <PageHeader
         title="Health Timeline"
-        subtitle={`${activeMember.full_name}'s health story, in order — symptoms, medicines, labs, vitals, photos and summaries together.`}
+        subtitle={`${activeMember.full_name}'s health story, in order - symptoms, medicines, labs, vitals, photos and summaries together.`}
+        section="timeline"
       />
 
-      {/* Filters */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {TIMELINE_TYPES.map((t) => {
@@ -132,11 +140,14 @@ export default function TimelinePage() {
                 aria-pressed={on}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   on
-                    ? "border-calm-300 bg-calm-100 text-calm-800"
-                    : "border-sand-200 bg-white text-slate-400"
+                    ? "border-calm-300 bg-calm-50 text-calm-800"
+                    : "border-slate-200 bg-white text-slate-500"
                 }`}
               >
-                {t.icon} {t.label}
+                <span className="inline-flex items-center gap-1.5">
+                  <SectionIcon section={TYPE_SECTION[t.type]} size="sm" />
+                  {t.label}
+                </span>
               </button>
             );
           })}
@@ -167,22 +178,18 @@ export default function TimelinePage() {
         </div>
       </div>
 
-      {/* Timeline */}
       {loading ? (
-        <p className="text-sm text-slate-400">Loading the timeline…</p>
+        <p className="text-sm text-slate-400">Loading the timeline...</p>
       ) : events.length === 0 ? (
-        <div className="card text-center py-10">
-          <p className="text-3xl mb-2">🗓️</p>
-          <p className="font-medium text-calm-800">
-            No health entries yet for {activeMember.full_name}.
-          </p>
-          <p className="text-sm text-slate-500 mt-1">
-            Start with a symptom, medicine or lab value — everything you record
-            appears here in time order.
-          </p>
-        </div>
+        <EmptyState
+          section="timeline"
+          title={`No health entries yet for ${activeMember.full_name}.`}
+          body="Start with a symptom, medicine or lab value - everything you record appears here in time order."
+          actionHref="/symptoms"
+          actionLabel="Log first entry"
+        />
       ) : visible.length === 0 ? (
-        <div className="card text-center py-8">
+        <div className="card py-8 text-center">
           <p className="font-medium text-calm-800">
             Nothing matches these filters.
           </p>
@@ -194,19 +201,16 @@ export default function TimelinePage() {
         <div className="space-y-6">
           {groups.map((g) => (
             <section key={g.label}>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 {g.label}
               </h2>
-              <ol className="relative border-l border-sand-200 ml-2 space-y-3">
+              <ol className="relative ml-5 space-y-3 border-l border-slate-200">
                 {g.items.map((e) => {
                   const meta = TYPE_META[e.type];
                   return (
-                    <li key={`${e.type}-${e.id}`} className="ml-4">
-                      <span
-                        aria-hidden
-                        className="absolute -left-[9px] mt-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] ring-1 ring-sand-200"
-                      >
-                        {meta.icon}
+                    <li key={`${e.type}-${e.id}`} className="ml-5">
+                      <span aria-hidden className="absolute -left-[17px] mt-0.5">
+                        <SectionIcon section={TYPE_SECTION[e.type]} size="sm" />
                       </span>
                       <div className="card py-3">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -235,7 +239,7 @@ export default function TimelinePage() {
                           {e.title}
                         </p>
                         {e.details && (
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="mt-0.5 text-xs text-slate-500">
                             {e.details}
                           </p>
                         )}

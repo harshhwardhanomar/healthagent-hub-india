@@ -83,6 +83,17 @@ export default function PhotosPage() {
 
   useEffect(() => {
     load();
+    const raw = sessionStorage.getItem("healthagent.photoDraft");
+    if (raw) {
+      try {
+        const draft = JSON.parse(raw) as { caption?: string; context?: string };
+        setCaption(draft.caption ?? "");
+        setContextNotes(draft.context ?? "");
+      } catch {
+        // Ignore malformed local drafts; the private upload form still works normally.
+      }
+      sessionStorage.removeItem("healthagent.photoDraft");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
 

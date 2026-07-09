@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  @apply min-h-screen bg-sand-50 text-charcoal antialiased;
+  @apply min-h-screen bg-surface-warm text-charcoal antialiased;
   background:
     linear-gradient(135deg, rgba(255, 253, 248, 0.96) 0%, rgba(246, 249, 248, 0.96) 48%, rgba(255, 248, 237, 0.94) 100%),
     linear-gradient(180deg, #fffdf8 0%, #f6f9f8 46%, #fff8ed 100%);
@@ -12,19 +12,30 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-3xl border border-white/70 bg-white/85 p-5 shadow-[0_18px_50px_rgba(47,93,124,0.08)] backdrop-blur transition-shadow;
+    @apply rounded-3xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur transition duration-200 ease-premium;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-calm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_rgba(47,93,124,0.20)] transition hover:-translate-y-0.5 hover:bg-calm-800 hover:shadow-[0_16px_32px_rgba(47,93,124,0.24)] focus:outline-none focus:ring-4 focus:ring-calm-300/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-calm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition duration-200 ease-premium hover:-translate-y-0.5 hover:bg-calm-800 hover:shadow-lift focus:outline-none focus:ring-4 focus:ring-calm-300/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-calm-200/80 bg-white/80 px-4 py-2.5 text-sm font-semibold text-calm-800 shadow-sm transition hover:-translate-y-0.5 hover:border-calm-300 hover:bg-calm-50 focus:outline-none focus:ring-4 focus:ring-calm-200/60;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-calm-200/80 bg-white/85 px-4 py-2.5 text-sm font-semibold text-calm-800 shadow-sm transition duration-200 ease-premium hover:-translate-y-0.5 hover:border-calm-300 hover:bg-calm-50 focus:outline-none focus:ring-4 focus:ring-calm-200/60;
   }
   .input {
-    @apply w-full rounded-2xl border border-sand-200/80 bg-white/90 px-4 py-3 text-sm text-slate-800 shadow-inner shadow-sand-100/40 placeholder:text-slate-400 focus:border-calm-300 focus:outline-none focus:ring-4 focus:ring-calm-200/60;
+    @apply w-full rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 text-base text-slate-800 shadow-inner shadow-sand-100/40 placeholder:text-slate-400 focus:border-calm-300 focus:outline-none focus:ring-4 focus:ring-calm-200/60 md:text-sm;
   }
   .label {
     @apply mb-2 block text-[13px] font-semibold text-slate-600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

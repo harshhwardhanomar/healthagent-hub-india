@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import { DISCLAIMER } from "@/lib/types";
 import { useSafetyT } from "@/lib/i18n";
+import { resetWelcomeJourney } from "@/components/WelcomeJourney";
 
 const CONSENT_ITEMS = [
   {
@@ -34,6 +36,7 @@ const CONSENT_ITEMS = [
 
 export default function SettingsPage() {
   const st = useSafetyT();
+  const router = useRouter();
   const [consents, setConsents] = useState<Record<string, boolean>>({});
   const [email, setEmail] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -84,6 +87,14 @@ export default function SettingsPage() {
     });
   }
 
+  function replayTour() {
+    resetWelcomeJourney();
+    router.push("/dashboard");
+    window.setTimeout(() => {
+      window.dispatchEvent(new Event("hah:replay-welcome"));
+    }, 250);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -131,6 +142,16 @@ export default function SettingsPage() {
               </button>
             </div>
           ))}
+      </div>
+
+      <div className="card space-y-3">
+        <h2 className="font-semibold text-calm-800">App tour</h2>
+        <p className="text-sm leading-6 text-slate-600">
+          Replay the welcome journey and guided dashboard tour on this device.
+        </p>
+        <button type="button" className="btn-secondary w-fit" onClick={replayTour}>
+          Replay app tour
+        </button>
       </div>
 
       <div className="card space-y-2">

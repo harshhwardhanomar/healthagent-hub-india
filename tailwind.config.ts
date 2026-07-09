@@ -35,6 +35,11 @@ const config: Config = {
           DEFAULT: "#8BCFA3",
           deep: "#4E9A6E",
         },
+        surface: {
+          warm: "#FBFAF7",
+          card: "#FFFFFF",
+          muted: "#F5F7F8",
+        },
         charcoal: "#263238",
         // Emergency/alert colors are deliberately OUTSIDE the brand palette —
         // urgency keeps its own unmistakable channel (never soften these).
@@ -45,6 +50,13 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+      },
+      boxShadow: {
+        soft: "0 12px 36px rgba(47, 93, 124, 0.08)",
+        lift: "0 20px 52px rgba(47, 93, 124, 0.12)",
+      },
+      transitionTimingFunction: {
+        premium: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
     },
   },

@@ -9,6 +9,31 @@ import { Symptom, Medication, Vital } from "@/lib/types";
 import { companionDashboardNote } from "@/lib/council/companion";
 import { Bi } from "@/lib/i18n";
 import LifestyleSnapshot from "@/components/LifestyleSnapshot";
+import SectionIcon, { SectionKey } from "@/components/SectionIcon";
+import EmptyState from "@/components/EmptyState";
+import { ArrowRight } from "lucide-react";
+
+function MetricCard({
+  href,
+  tour,
+  section,
+  value,
+  label,
+}: {
+  href: string;
+  tour?: string;
+  section: SectionKey;
+  value: number;
+  label: string;
+}) {
+  return (
+    <Link href={href} data-tour={tour} className="card group block hover:-translate-y-0.5 hover:shadow-lift">
+      <SectionIcon section={section} />
+      <div className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">{value}</div>
+      <div className="mt-1 text-sm font-medium text-slate-500">{label}</div>
+    </Link>
+  );
+}
 
 export default function DashboardPage() {
   const { activeMember, loading } = useMember();
@@ -57,10 +82,10 @@ export default function DashboardPage() {
     })();
   }, [activeMember]);
 
-  if (loading) return <p className="text-slate-500">Loading…</p>;
+  if (loading) return <p className="text-slate-500">Loading...</p>;
   if (!activeMember)
     return (
-      <div className="card text-center space-y-3">
+      <div className="card text-center space-y-3" data-tour="member-selector">
         <p className="text-slate-600">
           No family members yet. Let&apos;s add the first one.
         </p>
@@ -73,72 +98,57 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title={`Namaste 🙏 — ${activeMember.full_name}'s Health Home`}
+        title={`${activeMember.full_name}'s Health Home`}
         subtitle="A calm overview of recent health activity."
+        section="dashboard"
       />
 
-      {/* Health Companion note — quiet warmth, honest nudge, never alarm (M-014) */}
-      <div className="card border-calm-100 bg-gradient-to-br from-white/90 via-calm-50/70 to-sand-50/80 text-sm leading-6 text-slate-700">
-        🤗 {companionDashboardNote(activeMember.full_name, symptoms.length)}
+      <div className="card flex items-start gap-3 border-calm-100 bg-gradient-to-br from-white/95 via-calm-50/60 to-sand-50/70 text-sm leading-6 text-slate-700">
+        <SectionIcon section="companion" size="sm" />
+        <p>{companionDashboardNote(activeMember.full_name, symptoms.length)}</p>
       </div>
 
-      {/* Talk to Health Companion — intake conversation (investor POC) */}
       <Link
         href="/companion"
-        className="card group relative block overflow-hidden border-calm-100 bg-gradient-to-br from-white via-calm-50/60 to-saffron-soft/45 transition hover:-translate-y-0.5 hover:shadow-[0_24px_60px_rgba(47,93,124,0.13)]"
+        className="card group relative block overflow-hidden border-calm-100 bg-gradient-to-br from-white via-calm-50/60 to-saffron-soft/35 hover:-translate-y-0.5 hover:shadow-lift"
       >
         <div className="relative flex items-center gap-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-3xl bg-white/90 text-3xl shadow-sm ring-1 ring-white" aria-hidden>
-            💬
-          </div>
+          <SectionIcon section="companion" size="lg" />
           <div className="flex-1">
             <div className="text-lg font-semibold tracking-tight text-calm-900">
               <Bi k="companion.card.title" />
             </div>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              Share a health concern in English, हिन्दी or Hinglish. The companion
+              Share a health concern in English, Hindi or Hinglish. The companion
               listens, organises the details, and suggests the right doctor type
-              to consult — never a diagnosis.
+              to consult - never a diagnosis.
             </p>
           </div>
-          <div className="text-calm-700 font-medium text-sm shrink-0">Start →</div>
+          <div className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-calm-700 sm:flex">
+            Start <ArrowRight size={16} strokeWidth={1.5} />
+          </div>
         </div>
       </Link>
 
       <LifestyleSnapshot memberId={activeMember.id} />
 
-      {/* Quick stats */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Link href="/symptoms" className="card group hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(47,93,124,0.11)]">
-          <div className="text-2xl">📝</div>
-          <div className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{symptoms.length}</div>
-          <div className="text-xs font-medium text-slate-500">Recent symptoms</div>
-        </Link>
-        <Link href="/medicines" className="card group hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(47,93,124,0.11)]">
-          <div className="text-2xl">💊</div>
-          <div className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{meds.length}</div>
-          <div className="text-xs font-medium text-slate-500">Active medicines</div>
-        </Link>
-        <Link href="/allergies" className="card group hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(47,93,124,0.11)]">
-          <div className="text-2xl">🌼</div>
-          <div className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{counts.allergies}</div>
-          <div className="text-xs font-medium text-slate-500">Known allergies</div>
-        </Link>
-        <Link href="/labs" className="card group hover:-translate-y-0.5 hover:shadow-[0_22px_48px_rgba(47,93,124,0.11)]">
-          <div className="text-2xl">🧪</div>
-          <div className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{counts.labs}</div>
-          <div className="text-xs font-medium text-slate-500">Lab reports</div>
-        </Link>
+        <MetricCard href="/symptoms" tour="daily-log" section="symptoms" value={symptoms.length} label="Recent symptoms" />
+        <MetricCard href="/medicines" tour="medicines" section="medicines" value={meds.length} label="Active medicines" />
+        <MetricCard href="/allergies" section="allergies" value={counts.allergies} label="Known allergies" />
+        <MetricCard href="/labs" tour="reports-labs" section="labs" value={counts.labs} label="Lab reports" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Latest vitals */}
         <div className="card space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-calm-900">Latest vitals</h2>
+          <div className="flex items-center gap-3">
+            <SectionIcon section="vitals" size="sm" />
+            <h2 className="text-lg font-semibold tracking-tight text-calm-900">Latest vitals</h2>
+          </div>
           {vital ? (
             <div className="grid grid-cols-2 gap-3 text-sm">
               {vital.systolic_bp && (
-                <div className="rounded-2xl border border-sand-100 bg-white/70 p-3">
+                <div className="rounded-2xl bg-surface-muted p-3">
                   <div className="text-slate-500">Blood pressure</div>
                   <div className="font-semibold text-slate-900">
                     {vital.systolic_bp}/{vital.diastolic_bp} mmHg
@@ -146,19 +156,19 @@ export default function DashboardPage() {
                 </div>
               )}
               {vital.pulse && (
-                <div className="rounded-2xl border border-sand-100 bg-white/70 p-3">
+                <div className="rounded-2xl bg-surface-muted p-3">
                   <div className="text-slate-500">Pulse</div>
                   <div className="font-semibold text-slate-900">{vital.pulse} bpm</div>
                 </div>
               )}
               {vital.spo2 && (
-                <div className="rounded-2xl border border-sand-100 bg-white/70 p-3">
-                  <div className="text-slate-500">SpO₂</div>
+                <div className="rounded-2xl bg-surface-muted p-3">
+                  <div className="text-slate-500">SpO2</div>
                   <div className="font-semibold text-slate-900">{vital.spo2}%</div>
                 </div>
               )}
               {vital.blood_sugar_mgdl && (
-                <div className="rounded-2xl border border-sand-100 bg-white/70 p-3">
+                <div className="rounded-2xl bg-surface-muted p-3">
                   <div className="text-slate-500">
                     Sugar ({vital.sugar_context ?? "random"})
                   </div>
@@ -172,27 +182,25 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-slate-500">
-              No vitals recorded yet. Add them from the Lab Values page.
-            </p>
+            <EmptyState section="vitals" title="No vitals yet" body="Add BP, pulse, sugar, or other home readings when you have them." actionHref="/labs" actionLabel="Add vitals" />
           )}
         </div>
 
-        {/* Recent symptoms */}
         <div className="card space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight text-calm-900">Recent symptoms</h2>
+          <div className="flex items-center gap-3">
+            <SectionIcon section="symptoms" size="sm" />
+            <h2 className="text-lg font-semibold tracking-tight text-calm-900">Recent symptoms</h2>
+          </div>
           {symptoms.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Nothing recorded recently. That&apos;s good news 🌤
-            </p>
+            <EmptyState section="symptoms" title="No recent symptoms" body="When something comes up, log it in a few seconds so the story is ready for a doctor." actionHref="/symptoms" actionLabel="Log symptom" />
           ) : (
             <ul className="space-y-2 text-sm">
               {symptoms.map((s) => (
-                <li key={s.id} className="rounded-2xl border border-sand-100 bg-white/70 px-3 py-2.5">
+                <li key={s.id} className="rounded-2xl bg-surface-muted px-3 py-2.5">
                   <div className="font-medium text-slate-900">{s.description}</div>
                   <div className="text-xs text-slate-500">
                     {s.body_area && `${s.body_area} · `}
-                    Severity {s.severity ?? "—"}/10
+                    Severity {s.severity ?? "-"}/10
                     {s.duration_text && ` · ${s.duration_text}`}
                   </div>
                 </li>
@@ -200,18 +208,20 @@ export default function DashboardPage() {
             </ul>
           )}
           <Link href="/symptoms" className="text-sm font-semibold text-calm-700">
-            Add or view symptoms →
+            Add or view symptoms
           </Link>
         </div>
       </div>
 
-      {/* Quick actions */}
-      <div className="card">
-        <h2 className="mb-3 text-lg font-semibold tracking-tight text-calm-900">Quick actions</h2>
+      <div className="card" data-tour="ai-council-card">
+        <div className="mb-3 flex items-center gap-3">
+          <SectionIcon section="council" size="sm" />
+          <h2 className="text-lg font-semibold tracking-tight text-calm-900">Quick actions</h2>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/symptoms" className="btn-secondary">📝 Log a symptom</Link>
-          <Link href="/council" className="btn-secondary">🤝 Ask the AI Council</Link>
-          <Link href="/summary" className="btn-primary">📄 Prepare doctor summary</Link>
+          <Link href="/symptoms" className="btn-secondary"><SectionIcon section="symptoms" size="sm" /> Log a symptom</Link>
+          <Link href="/council" className="btn-secondary"><SectionIcon section="council" size="sm" /> Ask the AI Council</Link>
+          <Link href="/summary" className="btn-primary"><SectionIcon section="summary" size="sm" /> Prepare doctor summary</Link>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@
 // urgency language stays calm — "emergency" here exists only as a defensive value.
 
 import { detectDomains, Domain } from "./registry";
+import { routeToSpecialist } from "./router";
 
 // --------------------------- Specialist Recommendation ---------------------------
 
@@ -98,6 +99,24 @@ export function recommendSpecialist(
       specialty: "Pediatrician",
       reason:
         "For anyone under 18, a pediatrician is usually the right first consultation — children's health has its own reference points.",
+      urgency,
+      urgencyNote: note,
+      gpFallback,
+    };
+  }
+
+  const routed = routeToSpecialist(questionAndSymptoms);
+  if (
+    routed.status === "routed" &&
+    routed.domain &&
+    routed.domain !== "general" &&
+    routed.domain !== "internal_medicine" &&
+    routed.agent.kind === "specialist"
+  ) {
+    const specialty = DOMAIN_TO_SPECIALTY[routed.domain] ?? "General Physician";
+    return {
+      specialty,
+      reason: `What you described matches ${routed.agent.label.toLowerCase()} intake patterns. This is a doctor-type pointer based on the words shared, not a diagnosis.`,
       urgency,
       urgencyNote: note,
       gpFallback,

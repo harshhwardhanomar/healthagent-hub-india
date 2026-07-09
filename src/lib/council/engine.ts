@@ -22,6 +22,7 @@ import {
   discoverQuestions,
   recommendSpecialist,
 } from "./advisors";
+import { routeToSpecialist } from "./router";
 
 export type AgentMessage = {
   agentId: string;
@@ -86,8 +87,16 @@ function guardInput(question: string): { emergency: boolean; flags: string[]; re
 // ---------------------------------------------------------------------------
 
 function selectSpecialists(question: string, ageYears: number | null) {
+  const routed = routeToSpecialist(question);
   const matched = detectDomains(question);
   const ids: string[] = [];
+  if (
+    routed.status === "routed" &&
+    routed.agent.kind === "specialist" &&
+    routed.agent.id !== "internal_medicine"
+  ) {
+    ids.push(routed.agent.id);
+  }
   for (const m of matched) {
     const agent = REGISTRY.find((a) => a.kind === "specialist" && a.domain === m.domain);
     if (agent && !ids.includes(agent.id)) ids.push(agent.id);

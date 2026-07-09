@@ -526,7 +526,8 @@ export default function CompanionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="💬 Health Companion"
+        title="Health Companion"
+        section="companion"
         subtitle={`An empathetic intake conversation${activeMember ? ` for ${activeMember.full_name}` : ""} — it organises what you share and points to the right doctor TYPE. It never diagnoses or prescribes.`}
       />
 
@@ -593,7 +594,7 @@ export default function CompanionPage() {
         {/* Greeting — rendered live so language switches apply retroactively */}
         <div className="flex">
           <div className="max-w-lg rounded-3xl rounded-bl-md border border-sand-200/70 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm">
-            🤗 {companionText("greet", lang)}
+            {companionText("greet", lang)}
           </div>
         </div>
 
@@ -607,7 +608,7 @@ export default function CompanionPage() {
           ) : (
             <div key={i} className="flex">
               <div className="max-w-lg rounded-3xl rounded-bl-md border border-sand-200/70 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm">
-                🤗 {"text" in m ? m.text : companionText(m.key, lang)}
+                {"text" in m ? m.text : companionText(m.key, lang)}
               </div>
             </div>
           )
@@ -981,7 +982,7 @@ export default function CompanionPage() {
               onClick={handleSendToCouncil}
               disabled={consented !== true}
             >
-              🤝 Send to Council
+              Send to Council
             </button>
           )}
         </div>
@@ -1010,7 +1011,7 @@ export default function CompanionPage() {
           {result.relatedQuestions.length > 0 && (
             <div>
               <div className="text-sm font-semibold text-calm-800 mb-1.5">
-                🔍 Related things worth noting (for your doctor, not for self-diagnosis)
+                Related things worth noting (for your doctor, not for self-diagnosis)
               </div>
               <ul className="space-y-1.5">
                 {result.relatedQuestions.map((q, i) => (
@@ -1025,7 +1026,7 @@ export default function CompanionPage() {
 
           <div>
             <div className="text-sm font-semibold text-calm-800 mb-1.5">
-              📄 What to tell the doctor
+              What to tell the doctor
             </div>
             <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
               {result.doctorPrep.filter((p) => !p.toLowerCase().startsWith("what to bring")).map((p, i) => (

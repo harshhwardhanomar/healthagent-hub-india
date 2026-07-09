@@ -190,7 +190,9 @@ export default function SummaryPage() {
 
   useEffect(() => {
     setData(null);
-    setRememberedInfo("");
+    const draft = sessionStorage.getItem("healthagent.summaryRemembered");
+    setRememberedInfo(draft ?? "");
+    if (draft) sessionStorage.removeItem("healthagent.summaryRemembered");
     loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
@@ -383,7 +385,7 @@ export default function SummaryPage() {
 
       <div className="no-print flex flex-wrap gap-2">
         <button className="btn-primary" onClick={generate} disabled={busy}>
-          {busy ? "Preparing…" : "📄 Generate fresh summary"}
+          {busy ? "Preparing…" : "Generate fresh summary"}
         </button>
         {data && (
           <button className="btn-secondary" onClick={() => window.print()}>
@@ -405,7 +407,7 @@ export default function SummaryPage() {
 
       {data && (
         <div className="no-print card border-calm-200 bg-calm-50/50 text-sm text-slate-700">
-          🤗 {companionEncouragement("summary")}
+          {companionEncouragement("summary")}
         </div>
       )}
 
@@ -460,7 +462,7 @@ export default function SummaryPage() {
 
           {/* Allergies — first and impossible to miss */}
           <section className="print-block mb-4 rounded-lg border-2 border-red-200 bg-red-50 p-3 print:bg-white">
-            <h2 className="font-bold text-red-800">⚠ ALLERGIES</h2>
+            <h2 className="font-bold text-red-800">ALLERGIES</h2>
             {data.allergies.length === 0 ? (
               <p className="text-slate-600">No known allergies recorded.</p>
             ) : (

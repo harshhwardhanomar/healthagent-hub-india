@@ -13,6 +13,8 @@ import PageHeader from "@/components/PageHeader";
 import { Habits, LifestyleLog } from "@/lib/types";
 import { companionEncouragement } from "@/lib/council/companion";
 import { Bi } from "@/lib/i18n";
+import SectionIcon from "@/components/SectionIcon";
+import EmptyState from "@/components/EmptyState";
 
 const MOODS = ["calm", "okay", "stressed", "low", "irritable"];
 const BOWEL = ["normal", "constipated", "loose"];
@@ -138,11 +140,12 @@ export default function LifestylePage() {
     <div className="space-y-6">
       <PageHeader
         title="Lifestyle Log"
+        section="lifestyle"
         subtitle={`Optional daily notes for ${activeMember.full_name}. Everything is skippable — record what feels useful, no judgment.`}
       />
 
       {saved && (
-        <div className="card max-w-3xl border-calm-200 bg-calm-50/50 text-sm text-slate-700">
+        <div className="card flex max-w-3xl items-start gap-3 border-calm-200 bg-calm-50/50 text-sm text-slate-700">
           🤗 {companionEncouragement("entry")}
         </div>
       )}
