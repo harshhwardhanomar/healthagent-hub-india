@@ -16,6 +16,8 @@ Use only made-up or synthetic examples. Do not enter:
 
 If you want to test uploads, use a fake/non-sensitive image only.
 
+Health Companion structured intake also needs fake data only. Do not paste real symptoms, real prescriptions, real lab values, real allergy history, or real medicine schedules. The Companion prepares drafts for you to confirm; it is not medical advice.
+
 ## Emergency safety
 
 HealthAgent Hub India is not for emergencies. For severe symptoms or immediate danger, call 112/108 or local emergency services.
@@ -37,6 +39,7 @@ Expected result: the normal Companion/Council flow stops and shows emergency gui
 6. Try adding "Anything else you remembered?" after a Council or Summary result.
 7. Try Photos on a phone and confirm the camera/gallery picker appears.
 8. Try the specialist guide demo: "I want to talk to dermat about hair fall and scalp itching."
+9. Try Companion structured intake with fake examples, then confirm that nothing saves until you click "Save to record."
 
 ## Feedback questions
 
@@ -52,3 +55,4 @@ Please share short answers:
 8. On mobile, did photo upload offer camera and gallery options?
 9. What would make you trust this more for a future real version?
 10. Any bugs, broken screens, or wording that should change before a wider demo?
+11. Did the Companion draft-and-confirm flow make it clear that you control what gets saved?

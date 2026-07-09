@@ -83,3 +83,22 @@ Limitation for friends testing: prescription images are preview-only in V1. They
 7. Confirm it shows "What to tell the doctor" and does not name doctors, clinics, hospitals, medicines, pharmacies, prescriptions, or dosage.
 
 Limitation for friends testing: specialist guide notes are kept in the current Companion session only. They help prepare the doctor-type recommendation, but they do not create permanent structured health records.
+
+## Companion structured intake demo
+
+Use fake data only.
+
+1. Open Health Companion with AI Council consent ON.
+2. Type: "I have fever and cough for 2 days, severity 4/10."
+3. Expected: Companion detects a Symptoms-style draft, asks follow-up questions, and shows "I prepared this entry. Please confirm before saving."
+4. Edit any draft field if needed.
+5. Click "Save to record."
+6. Expected: the fake symptom is saved only after confirmation.
+7. Try category chips with fake examples:
+   - "I am allergic to penicillin" -> Allergy draft
+   - "I am taking metformin twice a day" -> Medicine draft
+   - "I slept badly and smoked today" -> Lifestyle draft
+   - "My BP is 150/95" -> Lab/Vitals draft
+   - "I want to ask council about my mother's sugar report" -> Ask Council draft
+
+Limitations for friends testing: simple home vitals can be saved, but lab report extraction is not included. Photo/prescription requests route users to the existing upload/manual confirmation flows instead of saving from Companion.
