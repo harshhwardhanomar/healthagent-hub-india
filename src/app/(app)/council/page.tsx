@@ -21,7 +21,7 @@ const DISCOVERY_AGENT = "hidden_symptom_discovery";
 const PREP_AGENT = "doctor_prep";
 const QC_AGENT = "quality_checker";
 const AI_COUNCIL_CONSENT_BLOCKED_COPY =
-  "To use Health Companion / AI Council, please turn on AI Council consent in Settings.";
+  "Turn on AI Council consent in Settings to use this feature.";
 
 function calcAgeYears(dob: string | null): number | null {
   if (!dob) return null;
