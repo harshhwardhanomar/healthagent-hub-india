@@ -75,3 +75,24 @@ body {
     break-inside: avoid;
   }
 }
+
+/* Gentle appear animation for cards that arrive after a user action
+   (e.g. the Health Companion result card). Respects reduced motion. */
+@keyframes hah-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-in {
+  animation: hah-fade-up 0.25s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
+  }
+}

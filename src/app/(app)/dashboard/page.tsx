@@ -6,12 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Symptom, Medication, Vital } from "@/lib/types";
-import { companionDashboardNote } from "@/lib/council/companion";
-import { Bi } from "@/lib/i18n";
 import LifestyleSnapshot from "@/components/LifestyleSnapshot";
 import SectionIcon, { SectionKey } from "@/components/SectionIcon";
 import EmptyState from "@/components/EmptyState";
-import { ArrowRight } from "lucide-react";
 
 function MetricCard({
   href,
@@ -103,33 +100,9 @@ export default function DashboardPage() {
         section="dashboard"
       />
 
-      <div className="card flex items-start gap-3 border-calm-100 bg-gradient-to-br from-white/95 via-calm-50/60 to-sand-50/70 text-sm leading-6 text-slate-700">
-        <SectionIcon section="companion" size="sm" />
-        <p>{companionDashboardNote(activeMember.full_name, symptoms.length)}</p>
-      </div>
-
-      <Link
-        href="/companion"
-        className="card group relative block overflow-hidden border-calm-100 bg-gradient-to-br from-white via-calm-50/60 to-saffron-soft/35 hover:-translate-y-0.5 hover:shadow-lift"
-      >
-        <div className="relative flex items-center gap-4">
-          <SectionIcon section="companion" size="lg" />
-          <div className="flex-1">
-            <div className="text-lg font-semibold tracking-tight text-calm-900">
-              <Bi k="companion.card.title" />
-            </div>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-              Share a health concern in English, Hindi or Hinglish. The companion
-              listens, organises the details, and suggests the right doctor type
-              to consult - never a diagnosis.
-            </p>
-          </div>
-          <div className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-calm-700 sm:flex">
-            Start <ArrowRight size={16} strokeWidth={1.5} />
-          </div>
-        </div>
-      </Link>
-
+      {/* Founder feedback: the companion note + companion CTA tiles were
+          redundant — the floating Health Companion button is always present.
+          The dashboard now leads with the member's actual data. */}
       <LifestyleSnapshot memberId={activeMember.id} />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

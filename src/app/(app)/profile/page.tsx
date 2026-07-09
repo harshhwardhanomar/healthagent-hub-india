@@ -17,8 +17,19 @@ const EMPTY: Omit<PatientProfile, "family_member_id"> = {
   preferred_language: "English",
   city: "",
   state: "",
-  habits: { diet: "", smoking: "", alcohol: "", tobacco: "", weed: "", other: "" },
+  habits: { diet: "", smoking: "", alcohol: "", tobacco: "", weed: "", other: "", goals: {} },
 };
+
+// Daily goal fields (founder request 2026-07-10): asked here in Profile so the
+// Lifestyle page rings can show consumed vs. personal target. Optional, and
+// purely the user's own numbers — the app never prescribes targets.
+const GOAL_FIELDS = [
+  { key: "kcal", label: "Calories / day (kcal)", placeholder: "2000" },
+  { key: "protein_g", label: "Protein / day (g)", placeholder: "60" },
+  { key: "water_glasses", label: "Water / day (glasses)", placeholder: "8" },
+  { key: "exercise_minutes", label: "Exercise / day (min)", placeholder: "30" },
+  { key: "sleep_hours", label: "Sleep / night (hours)", placeholder: "7.5" },
+] as const;
 
 const FREQ = ["never", "occasionally", "daily"] as const;
 
@@ -260,6 +271,43 @@ export default function ProfilePage() {
                 placeholder="e.g. hookah on weekends"
               />
             </div>
+          </div>
+        </div>
+
+        {/* Daily goals — powers the "Today" rings on the Lifestyle page. */}
+        <div className="border-t border-sand-100 pt-4 space-y-4">
+          <h2 className="text-sm font-semibold text-calm-800">Daily goals (optional)</h2>
+          <p className="text-xs text-slate-400">
+            Your personal targets for the Lifestyle page&apos;s daily rings. Set them
+            with your doctor or dietician if you have specific needs — the app only
+            tracks against what you enter here, it never recommends targets.
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {GOAL_FIELDS.map(({ key, label, placeholder }) => (
+              <div key={key}>
+                <label className="label">{label}</label>
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  step={key === "sleep_hours" ? "0.5" : "1"}
+                  value={form.habits?.goals?.[key] ?? ""}
+                  placeholder={placeholder}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      habits: {
+                        ...form.habits,
+                        goals: {
+                          ...form.habits?.goals,
+                          [key]: e.target.value ? +e.target.value : null,
+                        },
+                      },
+                    })
+                  }
+                />
+              </div>
+            ))}
           </div>
         </div>
 

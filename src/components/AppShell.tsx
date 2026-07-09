@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "./MemberContext";
 import Disclaimer from "./Disclaimer";
@@ -10,25 +10,60 @@ import FloatingHealthCompanion from "./FloatingHealthCompanion";
 import WelcomeJourney from "./WelcomeJourney";
 import { useI18n, LANGUAGES, Bi } from "@/lib/i18n";
 import SectionIcon, { SectionKey } from "@/components/SectionIcon";
-import { LogOut, Menu, UserRound, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 
-const NAV = [
+type NavItem = { href: string; key: string; section: SectionKey };
+
+// Founder feedback: the flat 15-item sidebar was overwhelming. The nav is now
+// two always-visible anchors (Home, Timeline — the hero output) plus four
+// collapsible groups. The group containing the current route auto-expands, and
+// the user's open/closed choices persist per device.
+// Note: /photos left out on purpose — photo capture now lives inside Symptoms.
+const TOP_NAV: NavItem[] = [
   { href: "/dashboard", key: "nav.home", section: "dashboard" },
-  { href: "/companion", key: "nav.companion", section: "companion" },
-  { href: "/profile", key: "nav.profile", section: "profile" },
   { href: "/timeline", key: "nav.timeline", section: "timeline" },
-  { href: "/symptoms", key: "nav.symptoms", section: "symptoms" },
-  { href: "/medicines", key: "nav.medicines", section: "medicines" },
-  { href: "/allergies", key: "nav.allergies", section: "allergies" },
-  { href: "/labs", key: "nav.labs", section: "labs" },
-  { href: "/photos", key: "nav.photos", section: "photos" },
-  { href: "/lifestyle", key: "nav.lifestyle", section: "lifestyle" },
-  { href: "/council", key: "nav.council", section: "council" },
-  { href: "/summary", key: "nav.summary", section: "summary" },
-  { href: "/settings", key: "nav.settings", section: "settings" },
-  { href: "/audit", key: "nav.audit", section: "audit" },
-  { href: "/founder", key: "nav.founder", section: "founder" },
-] satisfies { href: string; key: string; section: SectionKey }[];
+];
+
+const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
+  {
+    id: "daily",
+    label: "Daily Log",
+    items: [
+      { href: "/symptoms", key: "nav.symptoms", section: "symptoms" },
+      { href: "/lifestyle", key: "nav.lifestyle", section: "lifestyle" },
+    ],
+  },
+  {
+    id: "records",
+    label: "Health Records",
+    items: [
+      { href: "/medicines", key: "nav.medicines", section: "medicines" },
+      { href: "/allergies", key: "nav.allergies", section: "allergies" },
+      { href: "/labs", key: "nav.labs", section: "labs" },
+    ],
+  },
+  {
+    id: "ai",
+    label: "AI Care",
+    items: [
+      { href: "/companion", key: "nav.companion", section: "companion" },
+      { href: "/council", key: "nav.council", section: "council" },
+      { href: "/summary", key: "nav.summary", section: "summary" },
+    ],
+  },
+  {
+    id: "account",
+    label: "Account",
+    items: [
+      { href: "/profile", key: "nav.profile", section: "profile" },
+      { href: "/settings", key: "nav.settings", section: "settings" },
+      { href: "/audit", key: "nav.audit", section: "audit" },
+      { href: "/founder", key: "nav.founder", section: "founder" },
+    ],
+  },
+];
+
+const NAV_OPEN_KEY = "hah_nav_open_v1";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -36,6 +71,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { activeMember } = useMember();
   const { t, lang, setLang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  // Restore the user's expand/collapse choices, then always force-open the
+  // group that contains the page they are on (never hide the active item).
+  useEffect(() => {
+    let stored: Record<string, boolean> = {};
+    try {
+      stored = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? "{}");
+    } catch {
+      // Ignore malformed local state; defaults apply.
+    }
+    const activeGroup = NAV_GROUPS.find((g) =>
+      g.items.some((i) => pathname.startsWith(i.href))
+    );
+    setOpenGroups({
+      ...stored,
+      ...(activeGroup ? { [activeGroup.id]: true } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  function toggleGroup(id: string) {
+    setOpenGroups((current) => {
+      const next = { ...current, [id]: !current[id] };
+      try {
+        localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
+      } catch {
+        // Storage unavailable (private mode) — the toggle still works in memory.
+      }
+      return next;
+    });
+  }
 
   const langSelector = (
     <select
@@ -58,24 +125,56 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
+  const navLink = (item: NavItem, indent = false) => {
+    const active = pathname.startsWith(item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setMenuOpen(false)}
+        className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition duration-200 ease-premium ${
+          indent ? "ml-2" : ""
+        } ${
+          active
+            ? "bg-white text-calm-900 shadow-soft ring-1 ring-calm-100"
+            : "text-slate-500 hover:bg-white/75 hover:text-calm-800"
+        }`}
+      >
+        <SectionIcon section={item.section} size="sm" className={active ? "" : "opacity-80"} />
+        <span><Bi k={item.key} /></span>
+      </Link>
+    );
+  };
+
   const nav = (
     <nav className="space-y-1.5">
-      {NAV.map((item) => {
-        const active = pathname.startsWith(item.href);
+      {TOP_NAV.map((item) => navLink(item))}
+      {NAV_GROUPS.map((group) => {
+        const open = openGroups[group.id] === true;
+        const hasActive = group.items.some((i) => pathname.startsWith(i.href));
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setMenuOpen(false)}
-            className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition duration-200 ease-premium ${
-              active
-                ? "bg-white text-calm-900 shadow-soft ring-1 ring-calm-100"
-                : "text-slate-500 hover:bg-white/75 hover:text-calm-800"
-            }`}
-          >
-            <SectionIcon section={item.section} size="sm" className={active ? "" : "opacity-80"} />
-            <span><Bi k={item.key} /></span>
-          </Link>
+          <div key={group.id} className="pt-1">
+            <button
+              type="button"
+              onClick={() => toggleGroup(group.id)}
+              aria-expanded={open}
+              className={`flex w-full items-center justify-between rounded-2xl px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition duration-200 ease-premium ${
+                hasActive ? "text-calm-800" : "text-slate-400 hover:text-calm-700"
+              }`}
+            >
+              <span>{group.label}</span>
+              <ChevronDown
+                size={14}
+                strokeWidth={2}
+                className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+              />
+            </button>
+            {open && (
+              <div className="space-y-1 pb-1">
+                {group.items.map((item) => navLink(item, true))}
+              </div>
+            )}
+          </div>
         );
       })}
     </nav>

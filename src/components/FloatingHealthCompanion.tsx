@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -76,9 +76,20 @@ export default function FloatingHealthCompanion() {
   const [ctx, setCtx] = useState<DraftContext | null>(null);
   const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health" | null>(null);
   const [photoMessage, setPhotoMessage] = useState("");
+  // Founder QA finding: after Submit / picking an expert, the result card
+  // rendered below the drawer's visible area with no feedback — it *worked*
+  // but felt dead. Track the selected chip and auto-scroll to the result.
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
 
   const quickExperts = useMemo(() => quickExpertAgents(), []);
   const allExperts = useMemo(() => fullSelectableAgents(), []);
+
+  useEffect(() => {
+    if (ctx && resultRef.current) {
+      resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [ctx]);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,6 +122,7 @@ export default function FloatingHealthCompanion() {
     setEmergencyVariant(null);
     setPhotoMessage("");
     setShowAllExperts(false);
+    setSelectedAgentId(null);
   }
 
   function openDrawer() {
@@ -130,6 +142,7 @@ export default function FloatingHealthCompanion() {
     }
     const questions = buildQuestions(route.domain, text);
     setEmergencyVariant(null);
+    setSelectedAgentId(route.agent.id);
     setCtx({
       text,
       agentLabel: route.agent.label,
@@ -150,6 +163,7 @@ export default function FloatingHealthCompanion() {
     }
     const selectedDomain = domain;
     setEmergencyVariant(null);
+    setSelectedAgentId(agent.id);
     setCtx({
       text,
       agentLabel: agent.label,
@@ -305,7 +319,7 @@ export default function FloatingHealthCompanion() {
                     />
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" className="btn-primary" disabled={!input.trim()}>
-                        Start intake
+                        Submit
                       </button>
                       <label className="btn-secondary cursor-pointer">
                         Add a photo of your symptom
@@ -333,16 +347,24 @@ export default function FloatingHealthCompanion() {
                       Pick an expert
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {quickExperts.map((agent) => (
-                        <button
-                          key={agent.id}
-                          type="button"
-                          className="rounded-full border border-calm-200 bg-white px-3 py-1.5 text-xs font-semibold text-calm-800 shadow-sm hover:bg-calm-50"
-                          onClick={() => selectExpert(agent)}
-                        >
-                          {agent.label}
-                        </button>
-                      ))}
+                      {quickExperts.map((agent) => {
+                        const selected = selectedAgentId === agent.id;
+                        return (
+                          <button
+                            key={agent.id}
+                            type="button"
+                            aria-pressed={selected}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm transition duration-150 ${
+                              selected
+                                ? "border-calm-600 bg-calm-600 text-white shadow-md"
+                                : "border-calm-200 bg-white text-calm-800 hover:bg-calm-50"
+                            }`}
+                            onClick={() => selectExpert(agent)}
+                          >
+                            {selected ? "✓ " : ""}{agent.label}
+                          </button>
+                        );
+                      })}
                       <button
                         type="button"
                         className="rounded-full border border-sand-200 bg-sand-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
@@ -353,22 +375,33 @@ export default function FloatingHealthCompanion() {
                     </div>
                     {showAllExperts && (
                       <div className="grid grid-cols-2 gap-2 rounded-3xl border border-sand-200 bg-sand-50/60 p-3">
-                        {allExperts.map((agent) => (
-                          <button
-                            key={agent.id}
-                            type="button"
-                            className="rounded-2xl bg-white px-3 py-2 text-left text-xs font-semibold text-slate-700 shadow-sm hover:text-calm-800"
-                            onClick={() => selectExpert(agent)}
-                          >
-                            {agent.label}
-                          </button>
-                        ))}
+                        {allExperts.map((agent) => {
+                          const selected = selectedAgentId === agent.id;
+                          return (
+                            <button
+                              key={agent.id}
+                              type="button"
+                              aria-pressed={selected}
+                              className={`rounded-2xl px-3 py-2 text-left text-xs font-semibold shadow-sm transition duration-150 ${
+                                selected
+                                  ? "bg-calm-600 text-white shadow-md"
+                                  : "bg-white text-slate-700 hover:text-calm-800"
+                              }`}
+                              onClick={() => selectExpert(agent)}
+                            >
+                              {selected ? "✓ " : ""}{agent.label}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
 
                   {ctx && (
-                    <div className="space-y-3 rounded-3xl border border-calm-100 bg-white/90 p-4 shadow-sm">
+                    <div
+                      ref={resultRef}
+                      className="animate-in space-y-3 rounded-3xl border border-calm-200 bg-white/95 p-4 shadow-md ring-1 ring-calm-100"
+                    >
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wide text-calm-700">
                           Talking with: {ctx.agentLabel} intake

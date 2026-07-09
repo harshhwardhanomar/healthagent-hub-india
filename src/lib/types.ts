@@ -10,6 +10,14 @@ export type FamilyMember = {
 
 export type HabitFrequency = "never" | "occasionally" | "daily";
 
+export type DailyGoals = {
+  kcal?: number | null;
+  protein_g?: number | null;
+  water_glasses?: number | null;
+  exercise_minutes?: number | null;
+  sleep_hours?: number | null;
+};
+
 export type Habits = {
   diet?: "veg" | "nonveg" | "egg" | "";
   smoking?: HabitFrequency | "";
@@ -17,6 +25,9 @@ export type Habits = {
   tobacco?: HabitFrequency | ""; // gutka/khaini/pan masala
   weed?: HabitFrequency | ""; // or other substances
   other?: string;
+  // Personal daily targets, set in Profile (founder request 2026-07-10).
+  // Lives inside the same habits jsonb column — no schema change needed.
+  goals?: DailyGoals;
 };
 
 export type PatientProfile = {

@@ -7,17 +7,28 @@
 // (same no-schema pattern as photo metadata — gap recorded for a schema mission).
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/MemberContext";
 import PageHeader from "@/components/PageHeader";
 import { Habits, LifestyleLog } from "@/lib/types";
 import { companionEncouragement } from "@/lib/council/companion";
 import { Bi } from "@/lib/i18n";
-import SectionIcon from "@/components/SectionIcon";
-import EmptyState from "@/components/EmptyState";
+import GoalRings from "@/components/GoalRings";
+import MealLogger from "@/components/MealLogger";
+import { NUTRITION_DISCLAIMER, parseMealNote } from "@/lib/nutrition/indianFoods";
 
 const MOODS = ["calm", "okay", "stressed", "low", "irritable"];
 const BOWEL = ["normal", "constipated", "loose"];
+
+// Neutral defaults shown until the user sets their own targets in Profile.
+// These are common general reference points, not recommendations.
+const DEFAULT_GOALS = {
+  kcal: 2000,
+  protein_g: 60,
+  water_glasses: 8,
+  exercise_minutes: 30,
+};
 
 export default function LifestylePage() {
   const { activeMember } = useMember();
@@ -118,6 +129,22 @@ export default function LifestylePage() {
   if (!activeMember)
     return <p className="text-slate-500">Select a family member first.</p>;
 
+  // ── Today's progress rings ────────────────────────────────────────────
+  const today = new Date().toISOString().slice(0, 10);
+  const todayLogs = logs.filter((lg) => lg.log_date === today);
+  const todayMeals = todayLogs
+    .map((lg) => parseMealNote(lg.diet_notes))
+    .filter((m): m is NonNullable<typeof m> => m !== null);
+  const consumed = {
+    kcal: todayMeals.reduce((a, m) => a + m.kcal, 0),
+    protein_g: todayMeals.reduce((a, m) => a + m.protein_g, 0),
+    water: todayLogs.reduce((a, lg) => a + (lg.water_glasses ?? 0), 0),
+    exercise: todayLogs.reduce((a, lg) => a + (lg.exercise_minutes ?? 0), 0),
+  };
+  const goals = habits?.goals ?? {};
+  const goalsUnset =
+    !goals.kcal && !goals.protein_g && !goals.water_glasses && !goals.exercise_minutes;
+
   const sel = (key: keyof typeof f, options: string[], label: React.ReactNode) => (
     <div>
       <label className="label">{label}</label>
@@ -150,7 +177,32 @@ export default function LifestylePage() {
         </div>
       )}
 
+      {/* Today at a glance — consumed vs personal goals (founder request). */}
+      <div className="card max-w-3xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight text-calm-900">Today</h2>
+          <Link href="/profile" className="text-xs font-semibold text-calm-700 underline">
+            {goalsUnset ? "Set your daily goals in Profile" : "Adjust goals"}
+          </Link>
+        </div>
+        <GoalRings
+          rings={[
+            { label: "Calories", value: consumed.kcal, goal: goals.kcal ?? DEFAULT_GOALS.kcal, unit: "kcal", color: "#D98F3A" },
+            { label: "Protein", value: consumed.protein_g, goal: goals.protein_g ?? DEFAULT_GOALS.protein_g, unit: "g", color: "#2F5D7C" },
+            { label: "Water", value: consumed.water, goal: goals.water_glasses ?? DEFAULT_GOALS.water_glasses, unit: "glasses", color: "#5f8dab" },
+            { label: "Move", value: consumed.exercise, goal: goals.exercise_minutes ?? DEFAULT_GOALS.exercise_minutes, unit: "min", color: "#4E9A6E" },
+          ]}
+        />
+        <p className="text-xs text-slate-400">
+          {goalsUnset && "Showing common reference targets until you set your own. "}
+          {NUTRITION_DISCLAIMER}
+        </p>
+      </div>
+
+      <MealLogger memberId={activeMember.id} onSaved={load} />
+
       <form onSubmit={save} className="card max-w-3xl space-y-4">
+        <h2 className="text-lg font-semibold tracking-tight text-calm-900">Daily notes</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
             <label className="label"><Bi k="life.date" /></label>
@@ -219,6 +271,29 @@ export default function LifestylePage() {
           </p>
         )}
         {logs.map((lg) => {
+          const meal = parseMealNote(lg.diet_notes);
+          if (meal) {
+            return (
+              <div key={lg.id} className="card flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-slate-800">
+                    <span className="capitalize">{meal.mealType}</span>
+                    <span className="ml-1.5 text-xs font-normal text-slate-400">
+                      {new Date(lg.log_date).toLocaleDateString("en-IN")} · {meal.time}
+                      {meal.photoPath && " · 📷"}
+                    </span>
+                  </div>
+                  <div className="truncate text-xs text-slate-500">{meal.items}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="font-semibold text-calm-800">~{meal.kcal} kcal</div>
+                  <div className="text-[11px] text-slate-400">
+                    P {meal.protein_g} · C {meal.carbs_g} · F {meal.fat_g}
+                  </div>
+                </div>
+              </div>
+            );
+          }
           const parts = [
             lg.sleep_hours != null && `sleep ${lg.sleep_hours}h`,
             lg.stress_level != null && `stress ${lg.stress_level}/5`,

@@ -19,6 +19,12 @@ export default function SymptomsPage() {
   const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health">("general");
   const [busy, setBusy] = useState(false);
   const [encouragement, setEncouragement] = useState<string | null>(null);
+  // Founder feedback: photos are part of describing a symptom, not a separate
+  // destination. Optional photo travels with the symptom entry; the old
+  // /photos page remains as the gallery (linked below), out of the main nav.
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoConsent, setPhotoConsent] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [form, setForm] = useState({
     description: "",
     body_area: "",
@@ -74,17 +80,22 @@ export default function SymptomsPage() {
     setEmergencyVariant(isMentalHealthEmergency(scanText) ? "mental_health" : "general");
 
     const supabase = createClient();
-    await supabase.from("symptoms").insert({
-      family_member_id: activeMember.id,
-      description: form.description,
-      body_area: form.body_area || null,
-      severity: form.severity,
-      started_at: form.started_at || null,
-      duration_text: form.duration_text || null,
-      triggers: form.triggers || null,
-      notes: form.notes || null,
-      is_emergency_flagged: isEmergency,
-    });
+    setPhotoError(null);
+    const { data: inserted } = await supabase
+      .from("symptoms")
+      .insert({
+        family_member_id: activeMember.id,
+        description: form.description,
+        body_area: form.body_area || null,
+        severity: form.severity,
+        started_at: form.started_at || null,
+        duration_text: form.duration_text || null,
+        triggers: form.triggers || null,
+        notes: form.notes || null,
+        is_emergency_flagged: isEmergency,
+      })
+      .select("id")
+      .single();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -95,6 +106,36 @@ export default function SymptomsPage() {
         entity: "symptoms",
       });
 
+    // Optional photo, linked to the symptom it describes. Same private
+    // bucket and consent language as the gallery page — no AI ever looks
+    // at these images.
+    if (photoFile && photoConsent && user) {
+      const path = `${user.id}/${activeMember.id}/${Date.now()}-${photoFile.name}`;
+      const { error: upErr } = await supabase.storage
+        .from("symptom-photos")
+        .upload(path, photoFile);
+      if (upErr) {
+        setPhotoError(
+          `The symptom was saved, but the photo upload failed: ${upErr.message}. You can retry from the photo gallery.`
+        );
+      } else {
+        await supabase.from("symptom_photos").insert({
+          family_member_id: activeMember.id,
+          symptom_id: inserted?.id ?? null,
+          file_path: path,
+          caption: [form.body_area ? `[${form.body_area}]` : null, form.description]
+            .filter(Boolean)
+            .join(" "),
+          taken_on: new Date().toISOString().slice(0, 10),
+        });
+        await supabase.from("audit_logs").insert({
+          user_id: user.id,
+          action: "photo.upload",
+          entity: "symptom_photos",
+        });
+      }
+    }
+
     setForm({
       description: "",
       body_area: "",
@@ -104,6 +145,8 @@ export default function SymptomsPage() {
       triggers: "",
       notes: "",
     });
+    setPhotoFile(null);
+    setPhotoConsent(false);
     setBusy(false);
     // Companion reinforcement — only for non-emergency saves. During an
     // emergency the banner speaks alone; warmth never dilutes urgency (M-014).
@@ -203,9 +246,47 @@ export default function SymptomsPage() {
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
           />
         </div>
-        <button className="btn-primary" disabled={busy}>
+
+        <div className="rounded-2xl border border-sand-200 bg-sand-50/50 p-3 space-y-3">
+          <label className="label">Photo of the symptom (optional)</label>
+          <input
+            className="input"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+          />
+          <p className="text-xs text-slate-500">
+            On mobile you can take a photo directly. Dated photos help doctors
+            see change over time — no AI ever looks at these images.
+          </p>
+          {photoFile && (
+            <label className="flex items-start gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-calm-600"
+                checked={photoConsent}
+                onChange={(e) => setPhotoConsent(e.target.checked)}
+              />
+              <span>
+                I agree to store this photo privately in {activeMember.full_name}
+                &apos;s health record. Visible only to this account, deletable anytime.
+              </span>
+            </label>
+          )}
+        </div>
+        {photoError && (
+          <p className="text-sm text-alert-strong bg-alert-soft rounded-lg px-3 py-2">{photoError}</p>
+        )}
+        <button className="btn-primary" disabled={busy || (photoFile !== null && !photoConsent)}>
           {busy ? "Saving…" : "Save symptom"}
         </button>
+        <p className="text-xs text-slate-500">
+          Looking for older photos?{" "}
+          <a href="/photos" className="font-semibold text-calm-700 underline">
+            Open the photo gallery
+          </a>
+        </p>
       </form>
 
       <div className="space-y-3">
