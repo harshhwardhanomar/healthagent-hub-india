@@ -7,9 +7,106 @@ import PageHeader from "@/components/PageHeader";
 import { Medication } from "@/lib/types";
 import { Bi } from "@/lib/i18n";
 
+const MEDICINE_DISCLAIMER =
+  "Medicine information is educational. Follow your registered doctor’s prescription. Do not start, stop, or change medicines because of this app.";
+const DEMO_SOURCE_LABEL = "Demo educational data — verify with doctor/pharmacist.";
+const NOT_AVAILABLE = "Not available yet";
+
+type DemoMedicineInfo = {
+  composition: string;
+  uses: string[];
+  sideEffects: string[];
+  precautions: string[];
+};
+
+const DEMO_MEDICINE_INFO: Record<string, DemoMedicineInfo> = {
+  paracetamol: {
+    composition: "Paracetamol / Acetaminophen",
+    uses: ["Used by doctors for fever and mild-to-moderate pain support."],
+    sideEffects: [
+      "Nausea or stomach discomfort can occur in some people.",
+      "Allergic rash is uncommon but possible.",
+    ],
+    precautions: [
+      "Too much paracetamol can harm the liver.",
+      "People with liver disease or heavy alcohol use should confirm safety with a doctor.",
+    ],
+  },
+  cetirizine: {
+    composition: "Cetirizine hydrochloride",
+    uses: ["Used by doctors for allergy symptoms such as sneezing, itching, watery eyes, or hives."],
+    sideEffects: ["Sleepiness, dry mouth, tiredness, or dizziness can occur."],
+    precautions: [
+      "Avoid driving or risky work if it causes sleepiness.",
+      "People with kidney problems should confirm use with a doctor.",
+    ],
+  },
+  metformin: {
+    composition: "Metformin hydrochloride",
+    uses: ["Used by doctors in type 2 diabetes care to help manage blood sugar."],
+    sideEffects: ["Nausea, loose stools, stomach upset, or metallic taste can occur."],
+    precautions: [
+      "Kidney function is important for safe use.",
+      "Tell the doctor about dehydration, severe vomiting, or planned contrast scans.",
+    ],
+  },
+  amlodipine: {
+    composition: "Amlodipine",
+    uses: ["Used by doctors for high blood pressure and some chest-pain related heart conditions."],
+    sideEffects: ["Ankle swelling, flushing, headache, dizziness, or tiredness can occur."],
+    precautions: [
+      "Report new swelling, fainting, or severe dizziness to a doctor.",
+      "Blood pressure medicines should not be changed without the prescribing doctor.",
+    ],
+  },
+  pantoprazole: {
+    composition: "Pantoprazole",
+    uses: ["Used by doctors for acid reflux, gastritis, and ulcer-related acid control."],
+    sideEffects: ["Headache, nausea, stomach pain, gas, or loose stools can occur."],
+    precautions: [
+      "Long-term use should be reviewed by a doctor.",
+      "Tell the doctor about persistent vomiting, black stools, weight loss, or swallowing trouble.",
+    ],
+  },
+};
+
+function normalizeMedicineName(name: string) {
+  return name.toLowerCase().replace(/[^a-z]/g, "");
+}
+
+function getDemoMedicineInfo(name: string) {
+  const normalized = normalizeMedicineName(name);
+  return Object.entries(DEMO_MEDICINE_INFO).find(([key]) => normalized.includes(key))?.[1] ?? null;
+}
+
+function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-lg border border-sand-200 bg-sand-50/50 p-3">
+      <h3 className="text-xs font-semibold uppercase text-slate-500">{title}</h3>
+      <div className="mt-1 text-sm text-slate-700">{children}</div>
+    </section>
+  );
+}
+
+function TextOrNA({ value }: { value?: string | null }) {
+  return value ? <span>{value}</span> : <span className="text-slate-400">{NOT_AVAILABLE}</span>;
+}
+
+function ListOrNA({ items }: { items?: string[] }) {
+  if (!items?.length) return <span className="text-slate-400">{NOT_AVAILABLE}</span>;
+  return (
+    <ul className="list-disc space-y-1 pl-5">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export default function MedicinesPage() {
   const { activeMember } = useMember();
   const [list, setList] = useState<Medication[]>([]);
+  const [selectedMedicine, setSelectedMedicine] = useState<Medication | null>(null);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -66,6 +163,8 @@ export default function MedicinesPage() {
       .eq("id", m.id);
     await load();
   }
+
+  const selectedInfo = selectedMedicine ? getDemoMedicineInfo(selectedMedicine.name) : null;
 
   if (!activeMember)
     return <p className="text-slate-500">Select a family member first.</p>;
@@ -138,7 +237,7 @@ export default function MedicinesPage() {
           </div>
         </div>
         <button className="btn-primary" disabled={busy}>
-          {busy ? "Saving…" : "Add medicine"}
+          {busy ? "Saving..." : "Add medicine"}
         </button>
       </form>
 
@@ -147,32 +246,138 @@ export default function MedicinesPage() {
           <p className="text-sm text-slate-500">No medicines added yet.</p>
         )}
         {list.map((m) => (
-          <div key={m.id} className={`card ${!m.is_active ? "opacity-60" : ""}`}>
+          <div
+            key={m.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => setSelectedMedicine(m)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setSelectedMedicine(m);
+              }
+            }}
+            className={`card cursor-pointer transition hover:-translate-y-0.5 hover:border-calm-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-calm-300 ${
+              !m.is_active ? "opacity-60" : ""
+            }`}
+            aria-label={`Open details for ${m.name}`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="font-medium">
-                  💊 {m.name} {m.dose && <span className="text-slate-500">· {m.dose}</span>}
+                  Medicine: {m.name} {m.dose && <span className="text-slate-500">- {m.dose}</span>}
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
-                  {m.frequency && `${m.frequency} · `}
-                  {m.purpose && `for ${m.purpose} · `}
+                  {m.frequency && `${m.frequency} - `}
+                  {m.purpose && `for ${m.purpose} - `}
                   {m.prescribed_by && `by ${m.prescribed_by}`}
                 </div>
               </div>
               <button
-                onClick={() => toggleActive(m)}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleActive(m);
+                }}
                 className={`text-xs rounded-full px-3 py-1 font-medium ${
                   m.is_active
                     ? "bg-calm-100 text-calm-800"
                     : "bg-sand-100 text-slate-500"
                 }`}
               >
-                {m.is_active ? "Active — tap to stop" : "Stopped — tap to resume"}
+                {m.is_active ? "Active - mark as past" : "Past - mark active"}
               </button>
             </div>
+            <p className="mt-3 text-xs text-slate-400">Tap to view educational details</p>
           </div>
         ))}
       </div>
+
+      {selectedMedicine && (
+        <div
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/45 p-3 sm:items-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="medicine-detail-title"
+          onClick={() => setSelectedMedicine(null)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-sand-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-sand-200 bg-white/95 p-4 backdrop-blur">
+              <div>
+                <p className="text-xs font-medium text-calm-700">Medicine education</p>
+                <h2 id="medicine-detail-title" className="text-xl font-bold text-slate-900">
+                  {selectedMedicine.name}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {selectedMedicine.is_active ? "Saved as active" : "Saved as past medicine"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedMedicine(null)}
+                className="rounded-full border border-sand-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-sand-50"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-3 p-4">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                {MEDICINE_DISCLAIMER}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DetailSection title="Saved dosage">
+                  <TextOrNA value={selectedMedicine.dose} />
+                </DetailSection>
+                <DetailSection title="Saved frequency">
+                  <TextOrNA value={selectedMedicine.frequency} />
+                </DetailSection>
+              </div>
+
+              <DetailSection title="Salt / ingredient / composition">
+                <TextOrNA value={selectedInfo?.composition} />
+              </DetailSection>
+
+              <DetailSection title="Common uses">
+                <ListOrNA items={selectedInfo?.uses} />
+              </DetailSection>
+
+              <DetailSection title="Common side effects">
+                <ListOrNA items={selectedInfo?.sideEffects} />
+              </DetailSection>
+
+              <DetailSection title="Precautions / warnings">
+                <ListOrNA items={selectedInfo?.precautions} />
+              </DetailSection>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DetailSection title="User-entered purpose">
+                  <TextOrNA value={selectedMedicine.purpose} />
+                </DetailSection>
+                <DetailSection title="Prescribed by">
+                  <TextOrNA value={selectedMedicine.prescribed_by} />
+                </DetailSection>
+              </div>
+
+              <DetailSection title="Started on">
+                <TextOrNA value={selectedMedicine.started_on} />
+              </DetailSection>
+
+              <DetailSection title="Notes">
+                <TextOrNA value={selectedMedicine.notes} />
+              </DetailSection>
+
+              <DetailSection title="Source">
+                {selectedInfo ? DEMO_SOURCE_LABEL : NOT_AVAILABLE}
+              </DetailSection>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
