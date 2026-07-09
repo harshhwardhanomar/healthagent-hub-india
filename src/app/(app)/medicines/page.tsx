@@ -19,6 +19,27 @@ type DemoMedicineInfo = {
   precautions: string[];
 };
 
+type MedicineDetailTarget = {
+  id?: string;
+  name: string;
+  dose: string | null;
+  frequency: string | null;
+  purpose: string | null;
+  prescribed_by: string | null;
+  started_on: string | null;
+  is_active: boolean | null;
+  notes: string | null;
+  sourceKind: "saved" | "demo";
+};
+
+type SearchResult = {
+  key: string;
+  name: string;
+  composition: string | null;
+  status: string;
+  target: MedicineDetailTarget;
+};
+
 const DEMO_MEDICINE_INFO: Record<string, DemoMedicineInfo> = {
   paracetamol: {
     composition: "Paracetamol / Acetaminophen",
@@ -70,6 +91,14 @@ const DEMO_MEDICINE_INFO: Record<string, DemoMedicineInfo> = {
   },
 };
 
+const DEMO_MEDICINE_NAMES: Record<string, string> = {
+  paracetamol: "Paracetamol",
+  cetirizine: "Cetirizine",
+  metformin: "Metformin",
+  amlodipine: "Amlodipine",
+  pantoprazole: "Pantoprazole",
+};
+
 function normalizeMedicineName(name: string) {
   return name.toLowerCase().replace(/[^a-z]/g, "");
 }
@@ -77,6 +106,24 @@ function normalizeMedicineName(name: string) {
 function getDemoMedicineInfo(name: string) {
   const normalized = normalizeMedicineName(name);
   return Object.entries(DEMO_MEDICINE_INFO).find(([key]) => normalized.includes(key))?.[1] ?? null;
+}
+
+function toDetailTarget(medicine: Medication): MedicineDetailTarget {
+  return { ...medicine, sourceKind: "saved" };
+}
+
+function toDemoTarget(key: string): MedicineDetailTarget {
+  return {
+    name: DEMO_MEDICINE_NAMES[key] ?? key,
+    dose: null,
+    frequency: null,
+    purpose: null,
+    prescribed_by: null,
+    started_on: null,
+    is_active: null,
+    notes: null,
+    sourceKind: "demo",
+  };
 }
 
 function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
@@ -106,7 +153,8 @@ function ListOrNA({ items }: { items?: string[] }) {
 export default function MedicinesPage() {
   const { activeMember } = useMember();
   const [list, setList] = useState<Medication[]>([]);
-  const [selectedMedicine, setSelectedMedicine] = useState<Medication | null>(null);
+  const [selectedMedicine, setSelectedMedicine] = useState<MedicineDetailTarget | null>(null);
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -165,6 +213,47 @@ export default function MedicinesPage() {
   }
 
   const selectedInfo = selectedMedicine ? getDemoMedicineInfo(selectedMedicine.name) : null;
+  const trimmedSearch = search.trim();
+  const normalizedSearch = normalizeMedicineName(trimmedSearch);
+  const searchResults: SearchResult[] =
+    normalizedSearch.length > 0
+      ? [
+          ...list
+            .filter((m) => {
+              const info = getDemoMedicineInfo(m.name);
+              return (
+                normalizeMedicineName(m.name).includes(normalizedSearch) ||
+                normalizeMedicineName(info?.composition ?? "").includes(normalizedSearch)
+              );
+            })
+            .map((m) => {
+              const info = getDemoMedicineInfo(m.name);
+              return {
+                key: `saved-${m.id}`,
+                name: m.name,
+                composition: info?.composition ?? null,
+                status: "Already saved",
+                target: toDetailTarget(m),
+              };
+            }),
+          ...Object.entries(DEMO_MEDICINE_INFO)
+            .filter(([key, info]) => {
+              const demoName = DEMO_MEDICINE_NAMES[key] ?? key;
+              return (
+                normalizeMedicineName(demoName).includes(normalizedSearch) ||
+                normalizeMedicineName(info.composition).includes(normalizedSearch)
+              );
+            })
+            .filter(([key]) => !list.some((m) => normalizeMedicineName(m.name).includes(key)))
+            .map(([key, info]) => ({
+              key: `demo-${key}`,
+              name: DEMO_MEDICINE_NAMES[key] ?? key,
+              composition: info.composition,
+              status: "Demo educational info",
+              target: toDemoTarget(key),
+            })),
+        ]
+      : [];
 
   if (!activeMember)
     return <p className="text-slate-500">Select a family member first.</p>;
@@ -175,6 +264,53 @@ export default function MedicinesPage() {
         title="Medicine Cabinet"
         subtitle={`Current and past medicines for ${activeMember.full_name}. Always follow your doctor's advice on doses.`}
       />
+
+      <section className="card max-w-2xl space-y-3">
+        <div>
+          <label htmlFor="medicine-search" className="label">Search medicines</label>
+          <input
+            id="medicine-search"
+            className="input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search medicine name"
+          />
+          <p className="mt-2 text-xs text-slate-500">
+            Medicine search is for record keeping and education, not medicine recommendation.
+          </p>
+        </div>
+
+        {trimmedSearch && (
+          <div className="space-y-2">
+            {searchResults.length === 0 ? (
+              <p className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-sm text-slate-600">
+                Not found. You can still add it manually from your prescription.
+              </p>
+            ) : (
+              searchResults.map((result) => (
+                <button
+                  key={result.key}
+                  type="button"
+                  onClick={() => setSelectedMedicine(result.target)}
+                  className="w-full rounded-lg border border-sand-200 bg-white px-3 py-3 text-left transition hover:border-calm-200 hover:bg-calm-50/40 focus:outline-none focus:ring-2 focus:ring-calm-300"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="font-medium text-slate-900">{result.name}</div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {result.composition ?? NOT_AVAILABLE}
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-sand-100 px-2 py-1 text-[11px] font-medium text-slate-600">
+                      {result.status}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </section>
 
       <form onSubmit={save} className="card max-w-2xl space-y-4">
         <div className="grid md:grid-cols-3 gap-4">
@@ -250,11 +386,11 @@ export default function MedicinesPage() {
             key={m.id}
             role="button"
             tabIndex={0}
-            onClick={() => setSelectedMedicine(m)}
+            onClick={() => setSelectedMedicine(toDetailTarget(m))}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                setSelectedMedicine(m);
+                setSelectedMedicine(toDetailTarget(m));
               }
             }}
             className={`card cursor-pointer transition hover:-translate-y-0.5 hover:border-calm-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-calm-300 ${
@@ -312,7 +448,11 @@ export default function MedicinesPage() {
                   {selectedMedicine.name}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  {selectedMedicine.is_active ? "Saved as active" : "Saved as past medicine"}
+                  {selectedMedicine.sourceKind === "demo"
+                    ? "Demo educational info"
+                    : selectedMedicine.is_active
+                      ? "Saved as active"
+                      : "Saved as past medicine"}
                 </p>
               </div>
               <button
