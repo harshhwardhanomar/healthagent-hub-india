@@ -57,6 +57,21 @@ Limitation for friends testing: remembered details are session-level helper text
 
 Do not upload real symptoms, faces, IDs, reports with names, prescriptions, addresses, phone numbers, or any sensitive document during friends testing.
 
+## Medicine prescription upload demo
+
+1. Open Medicines on a phone.
+2. Tap "Upload prescription."
+3. Tap the prescription photo picker.
+4. Confirm the phone offers camera capture and gallery/photo library options.
+5. Choose or take a fake, non-sensitive prescription-style image only.
+6. Confirm the image preview appears.
+7. Read the warning: "Please check carefully. Prescription photo extraction can be wrong."
+8. Manually type a fake medicine name, dosage, frequency, and notes from the image.
+9. Click "Add as medicine."
+10. Expected: the medicine is saved only after this manual confirmation.
+
+Limitation for friends testing: prescription images are preview-only in V1. They are not uploaded, stored, or sent to any OCR/LLM/API. Automatic extraction is marked as coming soon.
+
 ## Companion specialist guide demo
 
 1. Open Health Companion with AI Council consent ON.

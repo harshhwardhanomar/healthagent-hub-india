@@ -40,6 +40,13 @@ type SearchResult = {
   target: MedicineDetailTarget;
 };
 
+type PrescriptionDraft = {
+  name: string;
+  dose: string;
+  frequency: string;
+  notes: string;
+};
+
 const DEMO_MEDICINE_INFO: Record<string, DemoMedicineInfo> = {
   paracetamol: {
     composition: "Paracetamol / Acetaminophen",
@@ -155,6 +162,15 @@ export default function MedicinesPage() {
   const [list, setList] = useState<Medication[]>([]);
   const [selectedMedicine, setSelectedMedicine] = useState<MedicineDetailTarget | null>(null);
   const [search, setSearch] = useState("");
+  const [prescriptionOpen, setPrescriptionOpen] = useState(false);
+  const [prescriptionPreviewUrl, setPrescriptionPreviewUrl] = useState<string | null>(null);
+  const [prescriptionFileName, setPrescriptionFileName] = useState("");
+  const [prescriptionDraft, setPrescriptionDraft] = useState<PrescriptionDraft>({
+    name: "",
+    dose: "",
+    frequency: "",
+    notes: "",
+  });
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -183,6 +199,12 @@ export default function MedicinesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMember]);
 
+  useEffect(() => {
+    return () => {
+      if (prescriptionPreviewUrl) URL.revokeObjectURL(prescriptionPreviewUrl);
+    };
+  }, [prescriptionPreviewUrl]);
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!activeMember) return;
@@ -209,6 +231,39 @@ export default function MedicinesPage() {
       .from("medications")
       .update({ is_active: !m.is_active })
       .eq("id", m.id);
+    await load();
+  }
+
+  function handlePrescriptionFile(file: File | null) {
+    if (prescriptionPreviewUrl) URL.revokeObjectURL(prescriptionPreviewUrl);
+    if (!file) {
+      setPrescriptionPreviewUrl(null);
+      setPrescriptionFileName("");
+      return;
+    }
+    setPrescriptionPreviewUrl(URL.createObjectURL(file));
+    setPrescriptionFileName(file.name);
+  }
+
+  async function addPrescriptionDraft(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeMember || !prescriptionDraft.name.trim()) return;
+    setBusy(true);
+    const supabase = createClient();
+    await supabase.from("medications").insert({
+      family_member_id: activeMember.id,
+      name: prescriptionDraft.name.trim(),
+      dose: prescriptionDraft.dose.trim() || null,
+      frequency: prescriptionDraft.frequency.trim() || null,
+      purpose: null,
+      prescribed_by: null,
+      started_on: null,
+      notes:
+        prescriptionDraft.notes.trim() ||
+        (prescriptionFileName ? `Entered manually from prescription photo: ${prescriptionFileName}` : null),
+    });
+    setPrescriptionDraft({ name: "", dose: "", frequency: "", notes: "" });
+    setBusy(false);
     await load();
   }
 
@@ -264,6 +319,121 @@ export default function MedicinesPage() {
         title="Medicine Cabinet"
         subtitle={`Current and past medicines for ${activeMember.full_name}. Always follow your doctor's advice on doses.`}
       />
+
+      <section className="card max-w-2xl space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-slate-900">Prescription upload</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Capture or upload a prescription photo, then manually confirm each medicine before saving.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setPrescriptionOpen((open) => !open)}
+          >
+            Upload prescription
+          </button>
+        </div>
+
+        {prescriptionOpen && (
+          <div className="space-y-4 rounded-xl border border-sand-200 bg-sand-50/40 p-3">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+              Please check carefully. Prescription photo extraction can be wrong. Automatic extraction coming soon.
+            </div>
+            <p className="text-xs text-slate-500">
+              This photo stays on this screen only for preview in V1. It is not uploaded or stored yet.
+            </p>
+            <div>
+              <label htmlFor="prescription-photo" className="label">
+                Prescription photo
+              </label>
+              <input
+                id="prescription-photo"
+                className="input"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => handlePrescriptionFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-2 text-xs text-slate-500">
+                On mobile, you can take a photo or choose from gallery. Use fake/non-sensitive prescriptions for demo.
+              </p>
+            </div>
+
+            {prescriptionPreviewUrl && (
+              <div className="overflow-hidden rounded-xl border border-sand-200 bg-white">
+                <img
+                  src={prescriptionPreviewUrl}
+                  alt="Prescription preview"
+                  className="max-h-80 w-full object-contain"
+                />
+              </div>
+            )}
+
+            <form onSubmit={addPrescriptionDraft} className="space-y-3">
+              <div className="grid gap-3 md:grid-cols-3">
+                <div>
+                  <label className="label">Medicine name *</label>
+                  <input
+                    className="input"
+                    value={prescriptionDraft.name}
+                    onChange={(e) =>
+                      setPrescriptionDraft({ ...prescriptionDraft, name: e.target.value })
+                    }
+                    placeholder="Copy exactly from prescription"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label">Dosage</label>
+                  <input
+                    className="input"
+                    value={prescriptionDraft.dose}
+                    onChange={(e) =>
+                      setPrescriptionDraft({ ...prescriptionDraft, dose: e.target.value })
+                    }
+                    placeholder="User-confirmed only"
+                  />
+                </div>
+                <div>
+                  <label className="label">Frequency</label>
+                  <input
+                    className="input"
+                    value={prescriptionDraft.frequency}
+                    onChange={(e) =>
+                      setPrescriptionDraft({ ...prescriptionDraft, frequency: e.target.value })
+                    }
+                    placeholder="User-confirmed only"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="label">Notes</label>
+                <textarea
+                  className="input min-h-[84px]"
+                  value={prescriptionDraft.notes}
+                  onChange={(e) =>
+                    setPrescriptionDraft({ ...prescriptionDraft, notes: e.target.value })
+                  }
+                  placeholder="Optional: prescription date, doctor visit context, or anything to verify later"
+                />
+              </div>
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={busy || !prescriptionDraft.name.trim()}
+              >
+                {busy ? "Saving..." : "Add as medicine"}
+              </button>
+              <p className="text-xs text-slate-500">
+                No prescription advice, medicine recommendation, dose correction, or automatic saving happens here.
+              </p>
+            </form>
+          </div>
+        )}
+      </section>
 
       <section className="card max-w-2xl space-y-3">
         <div>
