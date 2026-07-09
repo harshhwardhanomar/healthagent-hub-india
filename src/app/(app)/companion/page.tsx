@@ -468,6 +468,27 @@ export default function CompanionPage() {
     setPhase("council");
   }
 
+  function prepareSpecialistDraft(category: "symptom" | "lifestyle") {
+    if (!selectedGuide) return;
+    const notes = [allUserText, guideNotes.trim()].filter(Boolean).join("\n").trim();
+    if (detectEmergency(notes)) {
+      setEmVariant(isMentalHealthEmergency(notes) ? "mental_health" : "general");
+      setPhase("emergency");
+      return;
+    }
+    const base = buildStructuredDraft(notes || selectedGuide.label, category);
+    setDraft({
+      ...base,
+      fields: {
+        ...base.fields,
+        description: category === "symptom" ? notes || selectedGuide.label : base.fields.description,
+        food: category === "lifestyle" ? notes || selectedGuide.label : base.fields.food,
+        notes: `${selectedGuide.label}: ${notes || "No extra notes added yet."}`,
+      },
+    });
+    setDraftMessage("Specialist guide notes prepared as an editable draft. Please confirm before saving.");
+  }
+
   function handleSendToCouncil() {
     if (!ctx || consented !== true) return;
     const r = sendToCouncil(ctx, allUserText, calcAgeYears(activeMember?.date_of_birth ?? null));
@@ -633,10 +654,28 @@ export default function CompanionPage() {
                 onClick={handleGuideNotes}
                 disabled={consented !== true || !selectedGuide}
               >
-                Use these notes for doctor-type guidance
+                Send to Council
               </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => prepareSpecialistDraft("symptom")}
+                  disabled={consented !== true || !selectedGuide}
+                >
+                  Save as symptom note
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => prepareSpecialistDraft("lifestyle")}
+                  disabled={consented !== true || !selectedGuide}
+                >
+                  Save as lifestyle note
+                </button>
+              </div>
               <p className="text-xs text-slate-500">
-                Doctor type only. This does not diagnose, prescribe, or suggest medicines.
+                Doctor type only. Save buttons prepare editable drafts; nothing is saved until you confirm below.
               </p>
             </div>
           </div>
@@ -989,11 +1028,26 @@ export default function CompanionPage() {
               📄 What to tell the doctor
             </div>
             <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
-              {result.doctorPrep.map((p, i) => (
+              {result.doctorPrep.filter((p) => !p.toLowerCase().startsWith("what to bring")).map((p, i) => (
                 <li key={i}>{p}</li>
               ))}
             </ul>
           </div>
+
+          {result.doctorPrep.some((p) => p.toLowerCase().startsWith("what to bring")) && (
+            <div>
+              <div className="text-sm font-semibold text-calm-800 mb-1.5">
+                What to bring to visit
+              </div>
+              <ul className="list-disc pl-5 text-sm text-slate-600 space-y-1">
+                {result.doctorPrep
+                  .filter((p) => p.toLowerCase().startsWith("what to bring"))
+                  .map((p, i) => (
+                    <li key={i}>{p.replace(/^What to bring:\s*/i, "")}</li>
+                  ))}
+              </ul>
+            </div>
+          )}
 
           <p className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-xs font-medium text-slate-600">
             ⚕️ {result.disclaimer}

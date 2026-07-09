@@ -136,7 +136,7 @@ export const SPECIALIST_GUIDES: SpecialistGuide[] = [
     id: "gynecology",
     label: "Gynecologist-style guidance",
     doctorType: "Gynecologist",
-    matchTerms: ["period", "periods", "pregnancy", "pregnant", "women's health", "womens health", "cycle", "bleeding"],
+    matchTerms: ["period", "periods", "pregnancy", "pregnant", "women", "women's health", "womens health", "cycle", "bleeding"],
     questions: [
       "What is the main concern: cycle timing, bleeding, pain, discharge, pregnancy-related worry, or something else?",
       "When was the last period, and is this pattern usual or new?",
@@ -164,6 +164,7 @@ export const SPECIALIST_GUIDES: SpecialistGuide[] = [
       "Duration, triggers, and daily impact.",
       "Sleep, appetite, energy, work/school, and relationship changes.",
       "Whether there is support at home and any safety concern.",
+      "If distress is affecting daily life, speak with a qualified mental health professional.",
     ],
   },
 ];
@@ -615,7 +616,13 @@ export function specialistGuideToCouncilResult(
       redFlagPriority: question.toLowerCase().includes("self-harm") || question.toLowerCase().includes("fever"),
       suggestsPhoto: guide.id === "dermatology" && question.toLowerCase().includes("photo"),
     })),
-    doctorPrep: guide.tellDoctor.map(scrub),
+    doctorPrep: [
+      ...guide.tellDoctor,
+      "What to bring: current medicine names, allergies, recent reports, and any dated photos or notes that show the pattern.",
+      guide.id === "psychology"
+        ? "What to bring: a short note on sleep, mood, triggers, support system, and any safety concerns."
+        : "What to bring: dates, symptom photos if relevant, and the existing Doctor Summary from this app.",
+    ].map(scrub),
     disclaimer: COMPANION_DISCLAIMER,
   };
 }
