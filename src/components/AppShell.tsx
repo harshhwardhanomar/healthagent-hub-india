@@ -38,7 +38,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const langSelector = (
     <select
       aria-label={t("language.label")}
-      className="w-full rounded-lg border border-sand-200 bg-white px-2 py-1.5 text-xs text-slate-600"
+      className="w-full rounded-2xl border border-sand-200/80 bg-white/80 px-3 py-2 text-xs font-medium text-slate-600 shadow-sm focus:outline-none focus:ring-4 focus:ring-calm-200/60"
       value={lang}
       onChange={(e) => setLang(e.target.value as typeof lang)}
     >
@@ -57,7 +57,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const nav = (
-    <nav className="space-y-1">
+    <nav className="space-y-1.5">
       {NAV.map((item) => {
         const active = pathname.startsWith(item.href);
         return (
@@ -65,13 +65,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             key={item.href}
             href={item.href}
             onClick={() => setMenuOpen(false)}
-            className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+            className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition ${
               active
-                ? "bg-calm-100 text-calm-800"
-                : "text-slate-600 hover:bg-sand-100"
+                ? "bg-white text-calm-900 shadow-[0_12px_28px_rgba(47,93,124,0.12)] ring-1 ring-calm-100"
+                : "text-slate-500 hover:bg-white/70 hover:text-calm-800"
             }`}
           >
-            <span aria-hidden>{item.icon}</span>
+            <span
+              aria-hidden
+              className={`grid h-7 w-7 place-items-center rounded-xl text-sm ${
+                active ? "bg-calm-50" : "bg-white/50 group-hover:bg-calm-50"
+              }`}
+            >
+              {item.icon}
+            </span>
             <span><Bi k={item.key} /></span>
           </Link>
         );
@@ -82,17 +89,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex">
       {/* Sidebar (desktop) */}
-      <aside className="no-print hidden md:flex w-64 flex-col gap-6 border-r border-sand-200 bg-white p-5">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
+      <aside className="no-print sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-6 border-r border-white/70 bg-white/75 p-5 shadow-[18px_0_50px_rgba(47,93,124,0.07)] backdrop-blur-2xl md:flex">
+        <Link href="/dashboard" className="flex items-center gap-3 rounded-3xl p-2 transition hover:bg-white/70">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/logo-full.png"
             alt=""
             aria-hidden
-            className="h-11 w-11 rounded-full object-cover"
+            className="h-12 w-12 rounded-2xl object-cover shadow-[0_10px_24px_rgba(47,93,124,0.14)]"
           />
           <div>
-            <div className="font-bold text-calm-800 leading-tight">
+            <div className="font-semibold tracking-tight text-calm-900 leading-tight">
               HealthAgent Hub
             </div>
             <div className="text-xs text-slate-500">India · Family Health</div>
@@ -101,16 +108,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {activeMember && (
           <Link
             href="/members"
-            className="flex items-center gap-3 rounded-xl border border-sand-200 p-3 hover:bg-sand-50"
+            className="flex items-center gap-3 rounded-3xl border border-white/80 bg-white/70 p-3 shadow-sm transition hover:bg-white hover:shadow-md"
           >
             <span
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white font-semibold"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl text-white font-semibold shadow-sm"
               style={{ backgroundColor: activeMember.avatar_color ?? "#4aa8aa" }}
             >
               {activeMember.full_name.charAt(0)}
             </span>
             <div className="text-left">
-              <div className="text-sm font-medium">{activeMember.full_name}</div>
+              <div className="text-sm font-semibold text-slate-900">{activeMember.full_name}</div>
               <div className="text-xs text-slate-500 capitalize">
                 {activeMember.relationship} · switch
               </div>
@@ -122,7 +129,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {langSelector}
           <button
             onClick={signOut}
-            className="text-sm text-slate-500 hover:text-slate-700 text-left px-3.5"
+            className="w-full rounded-2xl px-3.5 py-2 text-left text-sm font-medium text-slate-500 transition hover:bg-white/80 hover:text-slate-800"
           >
             ↩ {t("nav.signout")}
           </button>
@@ -131,40 +138,40 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile header */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="no-print md:hidden flex items-center justify-between border-b border-sand-200 bg-white px-4 py-3">
-          <Link href="/dashboard" className="flex items-center gap-2 font-bold text-calm-800">
+        <header className="no-print sticky top-0 z-40 flex items-center justify-between border-b border-white/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-2xl md:hidden">
+          <Link href="/dashboard" className="flex items-center gap-2.5 font-semibold tracking-tight text-calm-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-full.png" alt="" aria-hidden className="h-8 w-8 rounded-full object-cover" />
+            <img src="/brand/logo-full.png" alt="" aria-hidden className="h-9 w-9 rounded-2xl object-cover shadow-sm" />
             HealthAgent Hub
           </Link>
           <button
             aria-label="Menu"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="rounded-lg border border-sand-200 px-3 py-1.5 text-sm"
+            className="rounded-2xl border border-sand-200/80 bg-white/80 px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm"
           >
             ☰
           </button>
         </header>
         {menuOpen && (
-          <div className="no-print md:hidden border-b border-sand-200 bg-white p-4 space-y-4">
+          <div className="no-print space-y-4 border-b border-white/70 bg-white/90 p-4 shadow-lg backdrop-blur-2xl md:hidden">
             {activeMember && (
               <Link
                 href="/members"
                 onClick={() => setMenuOpen(false)}
-                className="block text-sm font-medium text-calm-700"
+                className="block rounded-2xl border border-sand-200/80 bg-white/80 px-3 py-2 text-sm font-semibold text-calm-800"
               >
                 👤 {activeMember.full_name} (switch member)
               </Link>
             )}
             {nav}
             {langSelector}
-            <button onClick={signOut} className="text-sm text-slate-500">
+            <button onClick={signOut} className="rounded-2xl px-3 py-2 text-sm font-medium text-slate-500">
               ↩ {t("nav.signout")}
             </button>
           </div>
         )}
 
-        <main className="flex-1 p-4 md:p-8 max-w-5xl w-full mx-auto space-y-6">
+        <main className="flex-1 w-full max-w-6xl mx-auto space-y-8 px-4 py-5 md:px-10 md:py-10">
           {children}
           <div className="no-print pt-4">
             <Disclaimer />

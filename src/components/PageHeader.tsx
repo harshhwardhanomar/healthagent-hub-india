@@ -6,9 +6,15 @@ export default function PageHeader({
   subtitle?: string;
 }) {
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-calm-900">{title}</h1>
-      {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+    <div className="space-y-2">
+      <h1 className="text-3xl font-semibold tracking-tight text-calm-900 md:text-4xl">
+        {title}
+      </h1>
+      {subtitle && (
+        <p className="max-w-3xl text-[15px] leading-7 text-slate-500">
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }

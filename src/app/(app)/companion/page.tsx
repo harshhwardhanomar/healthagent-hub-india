@@ -531,7 +531,7 @@ export default function CompanionPage() {
       />
 
       {consented !== true && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200/80 bg-amber-50/90 text-sm font-medium leading-6 text-amber-900">
           {AI_COUNCIL_CONSENT_BLOCKED_COPY}
         </div>
       )}
@@ -589,10 +589,10 @@ export default function CompanionPage() {
       </div>
 
       {/* Chat */}
-      <div className="card space-y-3">
+      <div className="card space-y-4">
         {/* Greeting — rendered live so language switches apply retroactively */}
         <div className="flex">
-          <div className="max-w-lg rounded-2xl rounded-bl-md bg-sand-100 px-4 py-3 text-sm text-slate-700">
+          <div className="max-w-lg rounded-3xl rounded-bl-md border border-sand-200/70 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm">
             🤗 {companionText("greet", lang)}
           </div>
         </div>
@@ -600,13 +600,13 @@ export default function CompanionPage() {
         {msgs.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-lg rounded-2xl rounded-br-md bg-calm-600 text-white px-4 py-3 text-sm">
+              <div className="max-w-lg rounded-3xl rounded-br-md bg-calm-700 px-4 py-3 text-sm leading-6 text-white shadow-[0_12px_28px_rgba(47,93,124,0.18)]">
                 {m.text}
               </div>
             </div>
           ) : (
             <div key={i} className="flex">
-              <div className="max-w-lg rounded-2xl rounded-bl-md bg-sand-100 px-4 py-3 text-sm text-slate-700">
+              <div className="max-w-lg rounded-3xl rounded-bl-md border border-sand-200/70 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm">
                 🤗 {"text" in m ? m.text : companionText(m.key, lang)}
               </div>
             </div>
@@ -622,7 +622,7 @@ export default function CompanionPage() {
         )}
 
         {selectedGuide && phase !== "emergency" && (
-          <div className="rounded-2xl border border-calm-200 bg-calm-50/70 p-4 text-sm text-slate-700 space-y-3">
+          <div className="space-y-3 rounded-3xl border border-calm-100 bg-gradient-to-br from-white/90 to-calm-50/70 p-4 text-sm leading-6 text-slate-700 shadow-sm">
             <div>
               <div className="text-xs font-semibold uppercase text-calm-700">
                 {selectedGuide.label}
@@ -706,7 +706,7 @@ export default function CompanionPage() {
       </div>
 
       {draft && phase !== "emergency" && (
-        <div className="card max-w-3xl space-y-4 border-calm-200 bg-calm-50/40">
+        <div className="card max-w-3xl space-y-4 border-calm-100 bg-gradient-to-br from-white/90 to-calm-50/70">
           <div>
             <p className="text-xs font-semibold uppercase text-calm-700">Structured intake draft</p>
             <h2 className="mt-1 font-semibold text-slate-900">{INTAKE_CONFIRM_COPY}</h2>
@@ -732,7 +732,7 @@ export default function CompanionPage() {
             ))}
           </div>
 
-          <div className="rounded-xl border border-sand-200 bg-white p-3 text-sm text-slate-700">
+          <div className="rounded-2xl border border-sand-200/80 bg-white/80 p-3 text-sm leading-6 text-slate-700 shadow-sm">
             <div className="font-medium text-slate-900">Follow-up questions to answer if you can:</div>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {INTAKE_QUESTIONS[draft.category].map((question) => (
@@ -885,7 +885,7 @@ export default function CompanionPage() {
           )}
 
           {draft.category === "photo" && (
-            <div className="rounded-xl border border-sand-200 bg-white p-3 text-sm text-slate-700">
+            <div className="rounded-2xl border border-sand-200/80 bg-white/80 p-3 text-sm leading-6 text-slate-700 shadow-sm">
               Photos and prescriptions use their own upload flows so privacy and confirmation stay clear. Open Photos for symptom images, or Medicines for prescription preview/manual entry.
             </div>
           )}
@@ -896,7 +896,7 @@ export default function CompanionPage() {
           </div>
 
           {draftMessage && (
-            <p className="rounded-lg border border-calm-200 bg-white px-3 py-2 text-sm font-medium text-calm-800">
+            <p className="rounded-2xl border border-calm-200/80 bg-white/90 px-3 py-2 text-sm font-medium text-calm-800 shadow-sm">
               {draftMessage}
             </p>
           )}
@@ -920,7 +920,7 @@ export default function CompanionPage() {
 
       {/* Extracted Health Context */}
       {ctx && (phase === "review" || phase === "council") && (
-        <div className="card border-calm-200 bg-calm-50/50 space-y-2">
+        <div className="card space-y-3 border-calm-100 bg-gradient-to-br from-white/90 to-calm-50/70">
           <h2 className="font-semibold text-calm-800">📋 Extracted Health Context</h2>
           <dl className="grid md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
             <div>
@@ -970,7 +970,7 @@ export default function CompanionPage() {
           </dl>
 
           {consented !== true && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
               {AI_COUNCIL_CONSENT_BLOCKED_COPY}
             </p>
           )}
@@ -989,7 +989,7 @@ export default function CompanionPage() {
 
       {/* Council result */}
       {result && phase === "council" && (
-        <div className="card space-y-4">
+        <div className="card space-y-4 border-calm-100 bg-white/90">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold text-calm-800">🧭 Council suggestion</h2>
             <span
@@ -1049,7 +1049,7 @@ export default function CompanionPage() {
             </div>
           )}
 
-          <p className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-xs font-medium text-slate-600">
+          <p className="rounded-2xl border border-sand-200/80 bg-sand-50/80 px-3 py-2 text-xs font-medium leading-5 text-slate-600">
             ⚕️ {result.disclaimer}
           </p>
         </div>

@@ -3,24 +3,28 @@
 @tailwind utilities;
 
 body {
-  @apply bg-sand-50 text-charcoal antialiased;
+  @apply min-h-screen bg-sand-50 text-charcoal antialiased;
+  background:
+    linear-gradient(135deg, rgba(255, 253, 248, 0.96) 0%, rgba(246, 249, 248, 0.96) 48%, rgba(255, 248, 237, 0.94) 100%),
+    linear-gradient(180deg, #fffdf8 0%, #f6f9f8 46%, #fff8ed 100%);
+  text-rendering: optimizeLegibility;
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl border border-sand-200 shadow-sm p-5;
+    @apply rounded-3xl border border-white/70 bg-white/85 p-5 shadow-[0_18px_50px_rgba(47,93,124,0.08)] backdrop-blur transition-shadow;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-calm-600 px-4 py-2.5 text-white font-medium hover:bg-calm-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-calm-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_12px_24px_rgba(47,93,124,0.20)] transition hover:-translate-y-0.5 hover:bg-calm-800 hover:shadow-[0_16px_32px_rgba(47,93,124,0.24)] focus:outline-none focus:ring-4 focus:ring-calm-300/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-calm-300 bg-white px-4 py-2.5 text-calm-700 font-medium hover:bg-calm-50 transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-calm-200/80 bg-white/80 px-4 py-2.5 text-sm font-semibold text-calm-800 shadow-sm transition hover:-translate-y-0.5 hover:border-calm-300 hover:bg-calm-50 focus:outline-none focus:ring-4 focus:ring-calm-200/60;
   }
   .input {
-    @apply w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-calm-400 focus:border-calm-400;
+    @apply w-full rounded-2xl border border-sand-200/80 bg-white/90 px-4 py-3 text-sm text-slate-800 shadow-inner shadow-sand-100/40 placeholder:text-slate-400 focus:border-calm-300 focus:outline-none focus:ring-4 focus:ring-calm-200/60;
   }
   .label {
-    @apply block text-sm font-medium text-slate-600 mb-1.5;
+    @apply mb-2 block text-[13px] font-semibold text-slate-600;
   }
 }
 

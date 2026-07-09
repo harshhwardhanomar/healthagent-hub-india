@@ -215,14 +215,14 @@ export default function CouncilPage() {
       />
 
       {consented !== true && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <div className="card border-amber-200/80 bg-amber-50/90 text-sm font-medium leading-6 text-amber-900">
           {AI_COUNCIL_CONSENT_BLOCKED_COPY}
         </div>
       )}
 
       {emergency && <EmergencyBanner variant={emergencyVariant} />}
 
-      <form onSubmit={ask} className="card space-y-3">
+      <form onSubmit={ask} className="card space-y-4 border-calm-100 bg-white/90">
         <label className="label">
           <Bi k="council.question" />
         </label>
@@ -266,7 +266,7 @@ export default function CouncilPage() {
           return (
             <div key={s.id} className="space-y-3">
               <div className="flex justify-end">
-                <div className="max-w-lg rounded-2xl rounded-br-md bg-calm-600 text-white px-4 py-3 text-sm">
+                <div className="max-w-lg rounded-3xl rounded-br-md bg-calm-700 px-4 py-3 text-sm leading-6 text-white shadow-[0_12px_28px_rgba(47,93,124,0.18)]">
                   {s.user_question}
                   <div className="text-[10px] text-calm-100 mt-1">
                     {new Date(s.created_at).toLocaleString("en-IN")}
@@ -275,7 +275,7 @@ export default function CouncilPage() {
               </div>
 
               {s.status === "stopped_emergency" ? (
-                <div className="max-w-lg rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-slate-700">
+                <div className="max-w-lg rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-slate-700">
                   ⚠️ This question was flagged as possibly urgent. The council
                   was paused and emergency guidance was shown instead.
                 </div>
@@ -283,7 +283,7 @@ export default function CouncilPage() {
                 <>
                   <div className="grid md:grid-cols-2 gap-3">
                     {agentMsgs.map((o, i) => (
-                      <div key={i} className="card">
+                      <div key={i} className="card border-white/80 bg-white/90">
                         <div className="text-sm font-semibold text-calm-800 mb-1.5">
                           {EMOJI[o.agent_name] ?? "💬"} {o.agent_label}
                         </div>
@@ -295,7 +295,7 @@ export default function CouncilPage() {
                   </div>
 
                   {recData && (
-                    <div className="card border-calm-200 bg-calm-50/50">
+                    <div className="card border-calm-100 bg-gradient-to-br from-white/90 to-calm-50/70">
                       <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-calm-800">
                         🧭 Suggested specialist to consider
                         <span
@@ -318,7 +318,7 @@ export default function CouncilPage() {
                   )}
 
                   {discData && discData.length > 0 && (
-                    <div className="card">
+                    <div className="card border-white/80 bg-white/90">
                       <div className="text-sm font-semibold text-calm-800 mb-1.5">
                         🔍 Helpful details to note down (for your doctor, not for
                         self-diagnosis)
@@ -337,7 +337,7 @@ export default function CouncilPage() {
                   )}
 
                   {prepData && prepData.length > 0 && (
-                    <div className="card">
+                    <div className="card border-white/80 bg-white/90">
                       <div className="text-sm font-semibold text-calm-800 mb-1.5">
                         📄 Before the doctor visit
                       </div>
@@ -349,7 +349,7 @@ export default function CouncilPage() {
                     </div>
                   )}
 
-                  <div className="card space-y-3 border-sand-200 bg-sand-50/60">
+                  <div className="card space-y-3 border-sand-200/80 bg-sand-50/70">
                     <label className="label" htmlFor={`remembered-${s.id}`}>
                       Anything else you remembered?
                     </label>
