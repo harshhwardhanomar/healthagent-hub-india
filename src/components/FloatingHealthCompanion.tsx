@@ -1,19 +1,14 @@
 "use client";
 
-// Floating Health Companion — conversational intake drawer.
+// Floating Health Companion — REAL-MODEL chat drawer (founder decision
+// 2026-07-10: Companion goes real-AI first, Council stays mock).
 //
-// Founder QA round 2 (2026-07-10):
-// 1. The button/drawer must use the EXACT main brand logo (logo-full.png),
-//    not the concept mark.
-// 2. Selecting an expert or submitting text must NOT dead-end on a static
-//    question list — the companion now asks its targeted questions ONE AT A
-//    TIME in a chat thread, collects the answers, and only then presents the
-//    organised Health Context with next-step actions.
-//
-// Safety unchanged: consent fails closed; the emergency gate runs on EVERY
-// user message (first concern and every answer); doctor TYPE only; nothing
-// is saved from this drawer — every action hands off to a page that asks
-// the user to review and confirm.
+// The model lives server-side behind /api/companion, which enforces IN ORDER:
+// auth → consent (fail-closed) → deterministic emergency gate → model call →
+// deterministic output safety check. This client ALSO pre-checks emergencies
+// before sending (belt and braces) and renders the banner on either signal.
+// Nothing is saved from this drawer — every action hands off to a page that
+// asks the user to review and confirm.
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -21,18 +16,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import EmergencyBanner from "@/components/EmergencyBanner";
 import { useMember } from "@/components/MemberContext";
-import { discoverQuestions } from "@/lib/council/advisors";
 import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
-import {
-  AgentDef,
-  Domain,
-} from "@/lib/council/registry";
-import {
-  fullSelectableAgents,
-  keywordsForDomain,
-  quickExpertAgents,
-  routeToSpecialist,
-} from "@/lib/council/router";
+import { AgentDef } from "@/lib/council/registry";
+import { fullSelectableAgents, quickExpertAgents } from "@/lib/council/router";
 
 const CONSENT_BLOCKED_COPY =
   "Turn on AI Council consent in Settings to use this feature.";
@@ -41,47 +27,23 @@ const GREETING =
 const DISCLAIMER =
   "This is not a diagnosis or prescription. Please consult a registered medical professional.";
 const BRAND_LOGO = "/brand/logo-full.png"; // the ONE brand mark, everywhere.
+const FALLBACK_NOTE =
+  "The smart companion is offline right now. You can still use the guided intake on the Companion page.";
 
-type Phase = "idle" | "asking" | "done";
-type ThreadMsg = { role: "user" | "bot"; text: string };
-type QA = { q: string; a: string };
+type ThreadMsg = { role: "user" | "assistant"; content: string };
 
-type IntakeContext = {
-  concern: string;
-  agentLabel: string;
-  domain: Domain;
-  reason: string;
-};
-
-function questionSeedForDomain(domain: Domain, text: string) {
-  const keywords = keywordsForDomain(domain).slice(0, 4).join(" ");
-  return [text, keywords].filter(Boolean).join(" ");
-}
-
-function buildQuestions(domain: Domain, text: string) {
-  const base = [
-    "When did this start, and is it changing?",
-    "How severe is it from 1 to 10?",
-    "Any related symptoms or changes you noticed?",
-    "Any relevant history, medicines, allergies, reports, or recent photos?",
-  ];
-  const specialist = discoverQuestions(questionSeedForDomain(domain, text), {
-    ageYears: null,
-    hasPhotos: false,
-  })
-    .slice(0, 5)
-    .map((q) => q.question);
-  // Specialist questions first — they are the reason the user picked an
-  // expert; the four generic ones fill in after. Max 6 so intake stays short.
-  return Array.from(new Set([...specialist, ...base])).slice(0, 6);
-}
-
-function contextNotes(ctx: IntakeContext, qa: QA[]) {
+function transcriptNotes(thread: ThreadMsg[], guide: string | null) {
+  const lines = thread.map(
+    (m) => `${m.role === "user" ? "You" : "Companion"}: ${m.content}`
+  );
   return [
-    `Companion routed to ${ctx.agentLabel}.`,
-    `Reason: ${ctx.reason}`,
-    ...qa.filter((x) => x.a).map((x) => `Q: ${x.q} — A: ${x.a}`),
-  ].join("\n");
+    guide ? `Companion guide: ${guide}.` : null,
+    "Conversation notes:",
+    ...lines,
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 2000);
 }
 
 export default function FloatingHealthCompanion() {
@@ -92,22 +54,23 @@ export default function FloatingHealthCompanion() {
   const [open, setOpen] = useState(false);
   const [showAllExperts, setShowAllExperts] = useState(false);
   const [input, setInput] = useState("");
-  const [phase, setPhase] = useState<Phase>("idle");
   const [thread, setThread] = useState<ThreadMsg[]>([]);
-  const [queue, setQueue] = useState<string[]>([]);
-  const [qa, setQa] = useState<QA[]>([]);
-  const [ctx, setCtx] = useState<IntakeContext | null>(null);
+  const [guide, setGuide] = useState<string | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health" | null>(null);
   const [photoMessage, setPhotoMessage] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const quickExperts = useMemo(() => quickExpertAgents(), []);
   const allExperts = useMemo(() => fullSelectableAgents(), []);
+  const started = thread.length > 0;
+  const hasReply = thread.some((m) => m.role === "assistant");
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [thread, phase, emergencyVariant]);
+  }, [thread, thinking, emergencyVariant]);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,123 +99,81 @@ export default function FloatingHealthCompanion() {
 
   function resetConversation() {
     setInput("");
-    setPhase("idle");
     setThread([]);
-    setQueue([]);
-    setQa([]);
-    setCtx(null);
+    setGuide(null);
     setSelectedAgentId(null);
+    setThinking(false);
+    setOffline(false);
     setEmergencyVariant(null);
     setPhotoMessage("");
     setShowAllExperts(false);
   }
 
-  function fireEmergency(text: string) {
-    setEmergencyVariant(isMentalHealthEmergency(text) ? "mental_health" : "general");
-  }
-
-  /** Begin the turn-by-turn intake for a routed concern. */
-  function startIntake(concern: string, agentLabel: string, domain: Domain, reason: string, agentId: string) {
-    const questions = buildQuestions(domain, concern);
-    setCtx({ concern, agentLabel, domain, reason });
-    setSelectedAgentId(agentId);
-    setQa([]);
-    setThread([
-      { role: "user", text: concern },
-      {
-        role: "bot",
-        text: `You're with the ${agentLabel} guide. I'll ask a few quick questions — answer what you can, skip anything.\n\n${questions[0]}`,
-      },
-    ]);
-    setQueue(questions);
-    setPhase("asking");
-    setInput("");
-  }
-
-  function routeAndStart(text: string) {
-    // Emergency gate — before anything else, always.
-    if (detectEmergency(text)) {
-      fireEmergency(text);
-      return;
-    }
-    const route = routeToSpecialist(text);
-    if (route.status === "emergency") {
-      setEmergencyVariant(route.emergencyVariant);
-      return;
-    }
-    startIntake(text, route.agent.label, route.domain, route.reason, route.agent.id);
-  }
-
-  function selectExpert(agent: AgentDef) {
-    const domain = agent.domain ?? "general";
-    const concern = input.trim() || `I want to talk to ${agent.label}.`;
-    if (detectEmergency(concern)) {
-      fireEmergency(concern);
-      return;
-    }
-    startIntake(
-      concern,
-      agent.label,
-      domain,
-      `Expert chip selected from the Council registry: ${agent.label}.`,
-      agent.id
-    );
-  }
-
-  function finishIntake(finalQa: QA[], note?: string) {
-    setPhase("done");
-    setThread((t) => [
-      ...t,
-      {
-        role: "bot",
-        text:
-          note ??
-          "Thank you — I've organised everything below. Choose what to do next; nothing is saved until you confirm on the next page.",
-      },
-    ]);
-    setQa(finalQa);
-  }
-
-  function answerCurrent(answerText: string | null) {
-    // null = skipped
-    const [current, ...rest] = queue;
-    if (!current) return;
-    const cleaned = answerText?.trim() ?? "";
-
-    if (cleaned) {
-      // Emergency gate on EVERY answer.
-      if (detectEmergency(cleaned)) {
-        fireEmergency(cleaned);
+  async function sendToModel(nextThread: ThreadMsg[], guideLabel: string | null) {
+    setThinking(true);
+    try {
+      const res = await fetch("/api/companion", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: nextThread, guide: guideLabel }),
+      });
+      if (res.status === 403) {
+        setConsented(false);
         return;
       }
-      setThread((t) => [...t, { role: "user", text: cleaned }]);
-    } else {
-      setThread((t) => [...t, { role: "user", text: "(skipped)" }]);
+      const data = (await res.json().catch(() => null)) as {
+        reply?: string;
+        emergency?: "general" | "mental_health";
+        fallback?: boolean;
+      } | null;
+      if (!data) {
+        setOffline(true);
+        return;
+      }
+      if (data.emergency) {
+        setEmergencyVariant(data.emergency);
+        return;
+      }
+      if (data.fallback || !data.reply) {
+        setOffline(true);
+        return;
+      }
+      setThread((t) => [...t, { role: "assistant", content: data.reply as string }]);
+    } catch {
+      setOffline(true);
+    } finally {
+      setThinking(false);
     }
+  }
 
-    const nextQa = [...qa, { q: current, a: cleaned }];
-    setQa(nextQa);
-    setQueue(rest);
+  function submitMessage(text: string, guideLabel: string | null = guide) {
+    const cleaned = text.trim();
+    if (!cleaned || thinking) return;
+    // Client-side emergency pre-check (the server re-checks regardless).
+    if (detectEmergency(cleaned)) {
+      setEmergencyVariant(isMentalHealthEmergency(cleaned) ? "mental_health" : "general");
+      return;
+    }
+    const nextThread: ThreadMsg[] = [...thread, { role: "user", content: cleaned }];
+    setThread(nextThread);
     setInput("");
-
-    if (rest.length > 0) {
-      setThread((t) => [...t, { role: "bot", text: rest[0] }]);
-    } else {
-      finishIntake(nextQa);
-    }
+    void sendToModel(nextThread, guideLabel);
   }
 
   function send(e: FormEvent) {
     e.preventDefault();
     if (consented !== true) return;
-    const text = input.trim();
-    if (phase === "asking") {
-      if (!text) return;
-      answerCurrent(text);
-      return;
-    }
-    if (!text) return;
-    routeAndStart(text);
+    submitMessage(input);
+  }
+
+  function selectExpert(agent: AgentDef) {
+    if (thinking) return;
+    setGuide(agent.label);
+    setSelectedAgentId(agent.id);
+    setShowAllExperts(false);
+    const opening =
+      input.trim() || `I'd like to talk to a ${agent.label.toLowerCase()}.`;
+    submitMessage(opening, agent.label);
   }
 
   function handlePhoto(file: File | null) {
@@ -263,7 +184,7 @@ export default function FloatingHealthCompanion() {
     sessionStorage.setItem(
       "healthagent.photoDraft",
       JSON.stringify({
-        caption: input.trim() || ctx?.concern || "Companion symptom photo",
+        caption: input.trim() || thread.find((m) => m.role === "user")?.content || "Companion symptom photo",
         context: "Started from Health Companion drawer. User must upload and confirm in Symptom Photos.",
         fileName: file.name,
       })
@@ -275,17 +196,21 @@ export default function FloatingHealthCompanion() {
     setOpen(false);
   }
 
+  function firstConcern() {
+    return thread.find((m) => m.role === "user")?.content ?? "";
+  }
+
   function saveAsSymptom() {
-    if (!ctx) return;
+    if (!started) return;
     sessionStorage.setItem(
       "healthagent.symptomDraft",
       JSON.stringify({
-        description: ctx.concern,
-        body_area: ctx.domain === "general" ? "" : ctx.agentLabel,
+        description: firstConcern(),
+        body_area: guide ?? "",
         severity: 3,
         duration_text: "",
         triggers: "",
-        notes: contextNotes(ctx, qa),
+        notes: transcriptNotes(thread, guide),
       })
     );
     router.push("/symptoms?draft=companion");
@@ -293,26 +218,24 @@ export default function FloatingHealthCompanion() {
   }
 
   function askCouncil() {
-    if (!ctx) return;
+    if (!started) return;
     sessionStorage.setItem(
       "healthagent.councilDraft",
-      `${ctx.concern}\n\nCompanion context:\n${contextNotes(ctx, qa)}`
+      `${firstConcern()}\n\n${transcriptNotes(thread, guide)}`
     );
     router.push("/council?draft=companion");
     setOpen(false);
   }
 
   function prepareSummary() {
-    if (!ctx) return;
+    if (!started) return;
     sessionStorage.setItem(
       "healthagent.summaryRemembered",
-      `${ctx.concern}\n\nCompanion context:\n${contextNotes(ctx, qa)}`
+      `${firstConcern()}\n\n${transcriptNotes(thread, guide)}`
     );
     router.push("/summary?draft=companion");
     setOpen(false);
   }
-
-  const answeredQa = qa.filter((x) => x.a);
 
   return (
     <>
@@ -344,7 +267,7 @@ export default function FloatingHealthCompanion() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {phase !== "idle" && !emergencyVariant && (
+                {started && !emergencyVariant && (
                   <button
                     type="button"
                     onClick={resetConversation}
@@ -382,7 +305,7 @@ export default function FloatingHealthCompanion() {
                 <EmergencyBanner variant={emergencyVariant} />
               ) : (
                 <>
-                  {phase === "idle" && (
+                  {!started && (
                     <div className="rounded-3xl border border-calm-100 bg-calm-50/70 p-4 text-sm leading-6 text-slate-700">
                       <p className="font-medium text-calm-900">{GREETING}</p>
                       {activeMember && (
@@ -391,12 +314,11 @@ export default function FloatingHealthCompanion() {
                     </div>
                   )}
 
-                  {/* Conversation thread */}
-                  {thread.length > 0 && (
+                  {started && (
                     <div className="space-y-2">
-                      {ctx && (
+                      {guide && (
                         <div className="text-xs font-semibold uppercase tracking-wide text-calm-700">
-                          Talking with: {ctx.agentLabel} guide
+                          Talking with: {guide} guide
                         </div>
                       )}
                       {thread.map((m, i) => (
@@ -408,34 +330,39 @@ export default function FloatingHealthCompanion() {
                               : "mr-auto rounded-bl-lg border border-sand-200 bg-sand-50/80 text-slate-700"
                           }`}
                         >
-                          {m.text}
+                          {m.content}
                         </div>
                       ))}
+                      {thinking && (
+                        <div className="mr-auto max-w-[85%] rounded-3xl rounded-bl-lg border border-sand-200 bg-sand-50/80 px-4 py-2.5 text-sm text-slate-400">
+                          <span className="inline-flex gap-1">
+                            <span className="animate-pulse">●</span>
+                            <span className="animate-pulse [animation-delay:150ms]">●</span>
+                            <span className="animate-pulse [animation-delay:300ms]">●</span>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
 
-                  {/* Compiled context after the last question */}
-                  {phase === "done" && ctx && (
-                    <div className="animate-in space-y-3 rounded-3xl border border-calm-200 bg-white/95 p-4 shadow-md ring-1 ring-calm-100">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-calm-700">
-                          Structured Health Context
-                        </p>
-                        <p className="mt-1 text-sm font-medium leading-6 text-slate-800">{ctx.concern}</p>
-                      </div>
-                      {answeredQa.length > 0 && (
-                        <dl className="space-y-2 rounded-2xl border border-sand-200 bg-sand-50/70 p-3 text-sm">
-                          {answeredQa.map((x) => (
-                            <div key={x.q}>
-                              <dt className="text-xs font-semibold text-slate-500">{x.q}</dt>
-                              <dd className="text-slate-800">{x.a}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      <p className="rounded-2xl border border-sand-200 bg-sand-50/80 px-3 py-2 text-xs font-medium leading-5 text-slate-600">
-                        {DISCLAIMER}
-                      </p>
+                  {offline && (
+                    <div className="rounded-3xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                      <p>{FALLBACK_NOTE}</p>
+                      <button
+                        type="button"
+                        className="btn-secondary mt-3"
+                        onClick={() => {
+                          router.push("/companion");
+                          setOpen(false);
+                        }}
+                      >
+                        Open guided intake
+                      </button>
+                    </div>
+                  )}
+
+                  {hasReply && (
+                    <div className="animate-in space-y-3 rounded-3xl border border-calm-100 bg-white/95 p-3">
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className="btn-secondary" onClick={saveAsSymptom}>
                           Save as symptom entry
@@ -447,16 +374,15 @@ export default function FloatingHealthCompanion() {
                           Prepare doctor summary
                         </button>
                       </div>
-                      <p className="text-xs text-slate-500">
-                        Nothing is saved from this drawer. The next page will ask you to review and confirm.
+                      <p className="text-xs leading-5 text-slate-500">
+                        {DISCLAIMER} Nothing is saved from this chat — the next page asks you to review and confirm.
                       </p>
                     </div>
                   )}
 
-                  {/* Input area */}
-                  {phase !== "done" && (
+                  {!offline && (
                     <form onSubmit={send} className="space-y-3">
-                      {phase === "idle" && (
+                      {!started && (
                         <label className="label" htmlFor="floating-companion-input">
                           Tell the companion
                         </label>
@@ -467,36 +393,16 @@ export default function FloatingHealthCompanion() {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder={
-                          phase === "asking"
-                            ? "Type your answer…"
+                          started
+                            ? "Type your reply…"
                             : "Describe how you're feeling, a symptom, or ask a question…"
                         }
                       />
                       <div className="flex flex-wrap gap-2">
-                        <button type="submit" className="btn-primary" disabled={!input.trim()}>
-                          {phase === "asking" ? "Answer" : "Submit"}
+                        <button type="submit" className="btn-primary" disabled={!input.trim() || thinking}>
+                          {started ? "Send" : "Submit"}
                         </button>
-                        {phase === "asking" && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => answerCurrent(null)}
-                            >
-                              Skip this question
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() =>
-                                finishIntake(qa, "No problem — here's what I've organised so far.")
-                              }
-                            >
-                              Finish now
-                            </button>
-                          </>
-                        )}
-                        {phase === "idle" && (
+                        {!started && (
                           <label className="btn-secondary cursor-pointer">
                             Add a photo of your symptom
                             <input
@@ -520,8 +426,7 @@ export default function FloatingHealthCompanion() {
                     </form>
                   )}
 
-                  {/* Expert chips — only before an intake starts */}
-                  {phase === "idle" && (
+                  {!started && (
                     <div className="space-y-2">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Pick an expert

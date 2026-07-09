@@ -1,0 +1,148 @@
+// POST /api/companion — REAL-MODEL companion chat (founder decision 2026-07-10:
+// "Companion first, Anthropic Claude", pulled forward from the post-friends-
+// testing milestone after the scripted intake failed the founder's quality bar).
+//
+// The safety ORDER in this file is the architecture — same shape as /api/council:
+//   1. Session auth          → 401 without a logged-in user
+//   2. Consent gate          → ai_council consent checked server-side, fail-closed
+//   3. Emergency gate        → deterministic regex on the latest user message,
+//                              BEFORE any model call. Red-flag input never
+//                              reaches the model; the client shows the banner.
+//   4. Model call            → Anthropic Messages API, key ONLY from server env
+//                              (LLM_API_KEY). No key → {fallback:true}, never an
+//                              error page. Bounded history, capped tokens, 20s timeout.
+//   5. Output safety check   → deterministic pattern scan (llmSafety.ts).
+//                              ANY violation replaces the whole reply. Fail-closed.
+//
+// COUNCIL_MODE stays "mock" — this route does not touch the Council engine.
+
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
+import {
+  COMPANION_SYSTEM_PROMPT,
+  SAFE_REPLACEMENT_REPLY,
+  checkModelReply,
+} from "@/lib/companion/llmSafety";
+
+const AI_COUNCIL_CONSENT_BLOCKED_COPY =
+  "Turn on AI Council consent in Settings to use this feature.";
+
+const MAX_HISTORY_MESSAGES = 16; // cost + context control
+const MAX_MESSAGE_CHARS = 2000;
+const MODEL_TIMEOUT_MS = 20_000;
+const DEFAULT_MODEL = "claude-haiku-4-5";
+
+type ChatMsg = { role: "user" | "assistant"; content: string };
+
+export async function POST(req: Request) {
+  const supabase = createClient();
+
+  // 1) Auth — server-side session check.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user)
+    return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+
+  const body = (await req.json().catch(() => null)) as {
+    messages?: ChatMsg[];
+    guide?: string;
+  } | null;
+  const messages = (body?.messages ?? [])
+    .filter(
+      (m): m is ChatMsg =>
+        (m?.role === "user" || m?.role === "assistant") &&
+        typeof m?.content === "string" &&
+        m.content.trim().length > 0
+    )
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((m) => ({ ...m, content: m.content.slice(0, MAX_MESSAGE_CHARS) }));
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  if (!lastUser)
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+
+  // 2) Consent gate — enforced HERE, not just in UI. Missing row = OFF.
+  const { data: consent } = await supabase
+    .from("consents")
+    .select("granted")
+    .eq("user_id", user.id)
+    .eq("consent_type", "ai_council")
+    .maybeSingle();
+  if (consent?.granted !== true)
+    return NextResponse.json(
+      { error: "consent_required", message: AI_COUNCIL_CONSENT_BLOCKED_COPY },
+      { status: 403 }
+    );
+
+  // 3) Emergency gate — deterministic, BEFORE the model. Red-flag text never
+  //    reaches any model. The client renders the full emergency banner.
+  if (detectEmergency(lastUser.content)) {
+    return NextResponse.json({
+      emergency: isMentalHealthEmergency(lastUser.content)
+        ? "mental_health"
+        : "general",
+    });
+  }
+
+  // 4) Model call. Key lives ONLY in server env — absence is a soft state
+  //    (scripted fallback), never a crash.
+  const apiKey = process.env.LLM_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ fallback: true });
+  }
+  const model = process.env.LLM_MODEL || DEFAULT_MODEL;
+  const system = body?.guide
+    ? `${COMPANION_SYSTEM_PROMPT}\n\nCONTEXT: The user chose the "${body.guide}" guide — keep your focus on that area while following every rule above.`
+    : COMPANION_SYSTEM_PROMPT;
+
+  let replyText: string;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 350,
+        temperature: 0.7,
+        system,
+        messages,
+      }),
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      console.warn(`[companion] model call failed (${res.status}) — falling back to scripted mode.`);
+      return NextResponse.json({ fallback: true });
+    }
+    const data = (await res.json()) as {
+      content?: { type: string; text?: string }[];
+    };
+    replyText =
+      data.content
+        ?.filter((c) => c.type === "text" && c.text)
+        .map((c) => c.text)
+        .join("\n")
+        .trim() ?? "";
+    if (!replyText) return NextResponse.json({ fallback: true });
+  } catch {
+    console.warn("[companion] model call errored/timed out — falling back to scripted mode.");
+    return NextResponse.json({ fallback: true });
+  }
+
+  // 5) Output safety check — deterministic, fail-closed. A violating reply is
+  //    REPLACED, never lightly edited.
+  const check = checkModelReply(replyText);
+  if (!check.ok) {
+    console.warn(`[companion] reply blocked by safety check: ${check.violations.join(", ")}`);
+    return NextResponse.json({ reply: SAFE_REPLACEMENT_REPLY, safetyFiltered: true });
+  }
+
+  return NextResponse.json({ reply: replyText });
+}
