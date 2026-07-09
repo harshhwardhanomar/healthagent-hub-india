@@ -11,6 +11,21 @@
 export const SPECIALIST_CAP = 5; // hard maximum ever allowed
 export const SPECIALIST_TARGET = 3; // normal selection size
 
+// Word-boundary keyword matching, shared by every domain/topic detector below
+// and by src/lib/council/router.ts. Plain `text.includes(keyword)` is unsafe
+// for short keywords: e.g. "sti" (sexual_health) is a substring of the
+// ordinary word "question", so a naive check misroutes any general question
+// to Sexual Health. \b ensures a keyword only matches as a whole word/phrase.
+export function escapeRegExp(str: string) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function matchesKeyword(text: string, keyword: string) {
+  const trimmed = keyword.trim();
+  if (!trimmed) return false;
+  return new RegExp(`\\b${escapeRegExp(trimmed)}\\b`, "i").test(text);
+}
+
 export type AgentKind =
   | "pipeline" // safety guard, orchestrator, quality checker — infrastructure, always on
   | "core" // general physician — always responds
@@ -111,7 +126,7 @@ export function detectDomains(text: string): { domain: Domain; score: number; hi
   const t = ` ${text.toLowerCase()} `;
   const out: { domain: Domain; score: number; hits: string[] }[] = [];
   (Object.keys(DOMAIN_KEYWORDS) as Exclude<Domain, "general">[]).forEach((d) => {
-    const hits = DOMAIN_KEYWORDS[d].filter((k) => t.includes(k));
+    const hits = DOMAIN_KEYWORDS[d].filter((k) => matchesKeyword(t, k));
     if (hits.length > 0) out.push({ domain: d, score: hits.length, hits });
   });
   out.sort((a, b) => b.score - a.score || a.domain.localeCompare(b.domain));

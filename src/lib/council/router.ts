@@ -6,6 +6,7 @@ import {
   Domain,
   REGISTRY,
   detectDomains,
+  matchesKeyword,
 } from "./registry";
 
 export type SpecialistRoute =
@@ -113,7 +114,7 @@ const DOMAIN_EXTRA_KEYWORDS: Partial<Record<Exclude<Domain, "general">, string[]
 };
 
 function includesAny(text: string, words: string[]) {
-  return words.some((word) => text.includes(word));
+  return words.some((word) => matchesKeyword(text, word));
 }
 
 export function agentForDomain(domain: Domain): AgentDef {
