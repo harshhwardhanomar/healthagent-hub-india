@@ -32,6 +32,17 @@ const FALLBACK_NOTE =
 
 type ThreadMsg = { role: "user" | "assistant"; content: string };
 
+// ---- Suggested-action protocol -------------------------------------------
+// The model may end a reply with a tag like [[ACTION:log_meal]] (instructed
+// in COMPANION_SYSTEM_PROMPT). We strip it from the visible text and map it
+// to a real button via the FIXED table below. Unknown slugs are ignored —
+// the model can never inject arbitrary navigation.
+const ACTION_RE = /\n?\s*\[\[\s*ACTION\s*:\s*([a-z_]+)\s*\]\]\s*$/i;
+
+const OKAY_USER_TEXT = "I'm okay for now 👍";
+const OKAY_REPLY =
+  "Glad I could help! If you'd like to keep a record of this, you can save the chat as a symptom note, ask the AI Council for a doctor-type suggestion, or prepare a doctor summary — the buttons are just below. Otherwise, take care, and come back anytime.";
+
 function transcriptNotes(thread: ThreadMsg[], guide: string | null) {
   const lines = thread.map(
     (m) => `${m.role === "user" ? "You" : "Companion"}: ${m.content}`
@@ -61,6 +72,8 @@ export default function FloatingHealthCompanion() {
   const [offline, setOffline] = useState(false);
   const [emergencyVariant, setEmergencyVariant] = useState<"general" | "mental_health" | null>(null);
   const [photoMessage, setPhotoMessage] = useState("");
+  const [suggestedAction, setSuggestedAction] = useState<string | null>(null);
+  const [okayClicked, setOkayClicked] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const quickExperts = useMemo(() => quickExpertAgents(), []);
@@ -107,6 +120,50 @@ export default function FloatingHealthCompanion() {
     setEmergencyVariant(null);
     setPhotoMessage("");
     setShowAllExperts(false);
+    setSuggestedAction(null);
+    setOkayClicked(false);
+  }
+
+  // FIXED slug → button map. The router targets are real app pages only.
+  function actionForSlug(slug: string): { label: string; go: () => void } | null {
+    const nav = (path: string) => () => {
+      router.push(path);
+      setOpen(false);
+    };
+    switch (slug) {
+      case "log_symptom":
+        return { label: "📝 Save as symptom entry", go: saveAsSymptom };
+      case "add_photo":
+        return { label: "📷 Add a symptom photo", go: nav("/photos?draft=companion") };
+      case "log_meal":
+        return { label: "🍽️ Log this meal", go: nav("/lifestyle") };
+      case "log_vitals":
+        return { label: "📈 Log vitals / readings", go: nav("/labs") };
+      case "add_report":
+        return { label: "🧾 Add a lab report", go: nav("/labs") };
+      case "add_medicine":
+        return { label: "💊 Add medicine / prescription", go: nav("/medicines") };
+      case "family_members":
+        return { label: "👨‍👩‍👧 Family members", go: nav("/members") };
+      case "doctor_summary":
+        return { label: "🩺 Prepare doctor summary", go: prepareSummary };
+      case "ai_council":
+        return { label: "🤝 Ask the AI Council", go: askCouncil };
+      default:
+        return null;
+    }
+  }
+
+  function clickOkay() {
+    if (thinking || okayClicked) return;
+    setOkayClicked(true);
+    setSuggestedAction(null);
+    // Deterministic closing exchange — no model call needed (or wanted).
+    setThread((t) => [
+      ...t,
+      { role: "user", content: OKAY_USER_TEXT },
+      { role: "assistant", content: OKAY_REPLY },
+    ]);
   }
 
   async function sendToModel(nextThread: ThreadMsg[], guideLabel: string | null) {
@@ -138,7 +195,16 @@ export default function FloatingHealthCompanion() {
         setOffline(true);
         return;
       }
-      setThread((t) => [...t, { role: "assistant", content: data.reply as string }]);
+      // Extract a trailing [[ACTION:x]] tag (if any) → suggested button.
+      let reply = (data.reply as string).trim();
+      const actionMatch = reply.match(ACTION_RE);
+      if (actionMatch) {
+        reply = reply.replace(ACTION_RE, "").trim();
+        setSuggestedAction(actionMatch[1].toLowerCase());
+      } else {
+        setSuggestedAction(null);
+      }
+      setThread((t) => [...t, { role: "assistant", content: reply }]);
     } catch {
       setOffline(true);
     } finally {
@@ -157,6 +223,8 @@ export default function FloatingHealthCompanion() {
     const nextThread: ThreadMsg[] = [...thread, { role: "user", content: cleaned }];
     setThread(nextThread);
     setInput("");
+    setSuggestedAction(null);
+    setOkayClicked(false);
     void sendToModel(nextThread, guideLabel);
   }
 
@@ -363,6 +431,19 @@ export default function FloatingHealthCompanion() {
 
                   {hasReply && (
                     <div className="animate-in space-y-3 rounded-3xl border border-calm-100 bg-white/95 p-3">
+                      {(() => {
+                        const action = suggestedAction ? actionForSlug(suggestedAction) : null;
+                        if (!action || thinking) return null;
+                        return (
+                          <button
+                            type="button"
+                            className="btn-primary w-full animate-in"
+                            onClick={action.go}
+                          >
+                            {action.label} →
+                          </button>
+                        );
+                      })()}
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className="btn-secondary" onClick={saveAsSymptom}>
                           Save as symptom entry
@@ -370,9 +451,18 @@ export default function FloatingHealthCompanion() {
                         <button type="button" className="btn-secondary" onClick={askCouncil}>
                           Ask the AI Council
                         </button>
-                        <button type="button" className="btn-primary" onClick={prepareSummary}>
+                        <button type="button" className="btn-secondary" onClick={prepareSummary}>
                           Prepare doctor summary
                         </button>
+                        {!okayClicked && !thinking && (
+                          <button
+                            type="button"
+                            className="rounded-full border border-calm-200 bg-calm-50 px-3 py-1.5 text-xs font-semibold text-calm-800 hover:bg-calm-100"
+                            onClick={clickOkay}
+                          >
+                            {OKAY_USER_TEXT}
+                          </button>
+                        )}
                       </div>
                       <p className="text-xs leading-5 text-slate-500">
                         {DISCLAIMER} Nothing is saved from this chat — the next page asks you to review and confirm.
