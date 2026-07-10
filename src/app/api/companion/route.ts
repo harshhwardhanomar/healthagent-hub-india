@@ -32,6 +32,9 @@ const MAX_HISTORY_MESSAGES = 16; // cost + context control
 const MAX_MESSAGE_CHARS = 2000;
 const MODEL_TIMEOUT_MS = 20_000;
 const DEFAULT_MODEL = "claude-haiku-4-5";
+// Evergreen Gemini alias — always points at the latest stable flash model, so
+// it can never be retired out from under us the way "gemini-1.5-flash" was.
+const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -92,8 +95,17 @@ export async function POST(req: Request) {
   if (!apiKey) {
     return NextResponse.json({ fallback: true });
   }
-  const model = process.env.LLM_MODEL || DEFAULT_MODEL;
-  const provider = process.env.LLM_PROVIDER || "anthropic";
+  const provider = (process.env.LLM_PROVIDER || "anthropic").trim().toLowerCase();
+  // Sanitize the model value — env vars pasted by hand arrive with stray
+  // spaces, wrapping quotes, or a "models/" prefix, and any of those turn
+  // into a silent 404 at the Gemini endpoint. Empty after cleanup → a
+  // provider-appropriate default.
+  const rawModel = (process.env.LLM_MODEL || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/^models\//, "");
+  const model =
+    rawModel || (provider === "gemini" ? DEFAULT_GEMINI_MODEL : DEFAULT_MODEL);
   const system = body?.guide
     ? `${COMPANION_SYSTEM_PROMPT}\n\nCONTEXT: The user chose the "${body.guide}" guide — keep your focus on that area while following every rule above.`
     : COMPANION_SYSTEM_PROMPT;
@@ -118,32 +130,44 @@ export async function POST(req: Request) {
       while (geminiTurns.length && geminiTurns[0].role !== "user") {
         geminiTurns = geminiTurns.slice(1);
       }
-      res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: system }] },
-            contents: geminiTurns,
-            generationConfig: {
-              maxOutputTokens: 350,
-              temperature: 0.7,
-            },
-            safetySettings: [
-              { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-              { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-              // Health/wellness conversations legitimately touch sexual health
-              // and injury/illness description — keep these permissive so
-              // real symptom talk isn't over-blocked. Our own deterministic
-              // safety layer (llmSafety.ts) is the real gate either way.
-              { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
-              { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
-            ],
-          }),
-        }
-      );
+      const geminiBody = JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: geminiTurns,
+        generationConfig: {
+          maxOutputTokens: 350,
+          temperature: 0.7,
+        },
+        safetySettings: [
+          { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+          { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+          // Health/wellness conversations legitimately touch sexual health
+          // and injury/illness description — keep these permissive so
+          // real symptom talk isn't over-blocked. Our own deterministic
+          // safety layer (llmSafety.ts) is the real gate either way.
+          { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
+          { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
+        ],
+      });
+      const callGemini = (modelName: string) =>
+        fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json" },
+            body: geminiBody,
+          }
+        );
+      res = await callGemini(model);
+      // Self-heal: Google retires model names (gemini-1.5-flash died this
+      // way). If the configured model 404s, retry ONCE with the evergreen
+      // alias instead of dropping the user to scripted mode.
+      if (res.status === 404 && model !== DEFAULT_GEMINI_MODEL) {
+        console.warn(
+          `[companion] gemini model "${model}" not found (404) — retrying with "${DEFAULT_GEMINI_MODEL}". Update LLM_MODEL in the environment settings.`
+        );
+        res = await callGemini(DEFAULT_GEMINI_MODEL);
+      }
     } else {
       // Default: Anthropic API
       res = await fetch("https://api.anthropic.com/v1/messages", {
