@@ -68,6 +68,24 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
 
 const NAV_OPEN_KEY = "hah_nav_open_v1";
 
+function pageTheme(pathname: string) {
+  if (pathname.startsWith("/wisdom")) return "wisdom";
+  if (pathname.startsWith("/companion")) return "companion";
+  if (pathname.startsWith("/council")) return "council";
+  if (pathname.startsWith("/timeline") || pathname.startsWith("/labs")) return "insights";
+  if (
+    pathname.startsWith("/symptoms") ||
+    pathname.startsWith("/lifestyle") ||
+    pathname.startsWith("/medicines") ||
+    pathname.startsWith("/allergies")
+  ) {
+    return "records";
+  }
+  if (pathname.startsWith("/summary")) return "summary";
+  if (pathname.startsWith("/settings") || pathname.startsWith("/profile")) return "account";
+  return "home";
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -75,6 +93,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const activeTheme = pageTheme(pathname);
 
   // Restore the user's expand/collapse choices, then always force-open the
   // group that contains the page they are on (never hide the active item).
@@ -203,8 +222,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="no-print sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-6 border-r border-white/80 bg-white/75 p-5 shadow-[18px_0_50px_rgba(47,93,124,0.07)] backdrop-blur-2xl md:flex">
+    <div data-page-theme={activeTheme} className="app-theme flex min-h-screen">
+      <aside className="app-shell-panel no-print sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-6 border-r border-white/80 p-5 shadow-[18px_0_50px_rgba(47,93,124,0.07)] backdrop-blur-2xl md:flex">
         <Link href="/dashboard" className="flex items-center gap-3 rounded-3xl p-2 transition duration-200 ease-premium hover:bg-white/70">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -257,7 +276,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-40 flex items-center justify-between border-b border-white/80 bg-white/85 px-4 py-3 shadow-sm backdrop-blur-2xl md:hidden">
+        <header className="app-shell-panel no-print sticky top-0 z-40 flex items-center justify-between border-b border-white/80 px-4 py-3 shadow-sm backdrop-blur-2xl md:hidden">
           <Link href="/dashboard" className="flex items-center gap-2.5 font-semibold tracking-tight text-calm-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo-full.png" alt="" aria-hidden className="h-9 w-9 rounded-2xl object-cover shadow-sm" />
@@ -273,7 +292,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {menuOpen && (
-          <div className="no-print space-y-4 border-b border-white/80 bg-white/95 p-4 shadow-lg backdrop-blur-2xl md:hidden">
+          <div className="app-shell-panel no-print space-y-4 border-b border-white/80 p-4 shadow-lg backdrop-blur-2xl md:hidden">
             {activeMember && (
               <Link
                 href="/members"
@@ -292,13 +311,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="w-full max-w-6xl flex-1 space-y-8 px-4 py-5 md:mx-auto md:px-10 md:py-10">
+        <main key={pathname} className="animate-page-in w-full max-w-6xl flex-1 space-y-8 px-4 py-5 md:mx-auto md:px-10 md:py-10">
           {children}
-          <div className="no-print pt-4">
-            <Disclaimer />
-          </div>
+          {!pathname.startsWith("/wisdom") && (
+            <div className="no-print pt-4">
+              <Disclaimer />
+            </div>
+          )}
         </main>
-        <FloatingHealthCompanion />
+        {!pathname.startsWith("/wisdom") && <FloatingHealthCompanion />}
         <WelcomeJourney />
       </div>
     </div>

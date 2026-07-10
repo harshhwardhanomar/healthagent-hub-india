@@ -1,9 +1,7 @@
-import { DISCLAIMER } from "@/lib/types";
-
 export default function Disclaimer() {
   return (
-    <p className="rounded-2xl border border-sand-200/80 bg-white/75 px-4 py-3 text-xs leading-relaxed text-slate-500 shadow-sm backdrop-blur">
-      {DISCLAIMER}
+    <p className="px-2 text-center text-xs leading-relaxed text-slate-400">
+      Health information and doctor-preparation support—not diagnosis or prescription.
     </p>
   );
 }

@@ -31,6 +31,22 @@ export type IndianWisdomInsight = {
   caution: string;
 };
 
+export type IndianWisdomTopic =
+  | "hair-scalp"
+  | "mind"
+  | "food-digestion"
+  | "sleep-rest"
+  | "daily-rhythm";
+
+export type CompactIndianWisdom = {
+  topicKey: IndianWisdomTopic;
+  title: string;
+  summary: string;
+  action: string;
+  citations: { label: string; url: string }[];
+  caution: string;
+};
+
 export const WISDOM_THEME_LABELS: Record<WisdomTheme, string> = {
   "daily-rhythm": "Daily rhythm",
   "emotional-balance": "Emotional balance",
@@ -269,6 +285,200 @@ function includesAny(value: string, terms: string[]) {
   return terms.some((term) => value.includes(term));
 }
 
+/**
+ * Returns a Wisdom topic only when the user's latest message contains a
+ * meaningful wellbeing concern. App-navigation questions and conversational
+ * follow-ups such as "tell me more" deliberately return null, preventing the
+ * generic daily-rhythm card from appearing after every model reply.
+ */
+export function indianWisdomTopicForConcern(text: string): IndianWisdomTopic | null {
+  const value = text.toLowerCase();
+
+  if (
+    /(how (do|can) i use|where (is|can)|which page|log ?in|sign ?in|settings|upload|save this|which button|app tour)/.test(
+      value
+    )
+  ) {
+    return null;
+  }
+
+  if (
+    includesAny(value, [
+      "grey hair",
+      "gray hair",
+      "white hair",
+      "safed baal",
+      "safed bal",
+      "palitya",
+      "hair fall",
+      "hair loss",
+      "scalp",
+      "dandruff",
+    ])
+  ) {
+    return "hair-scalp";
+  }
+
+  if (
+    includesAny(value, [
+      "stress",
+      "anxiety",
+      "anxious",
+      "tension",
+      "overthink",
+      "sad",
+      "low mood",
+      "mental",
+      "meditation",
+      "focus",
+      "attention",
+    ])
+  ) {
+    return "mind";
+  }
+
+  if (
+    includesAny(value, [
+      "acidity",
+      "gas",
+      "stomach",
+      "digestion",
+      "constipation",
+      "food",
+      "diet",
+      "weight",
+      "meal",
+      "appetite",
+    ])
+  ) {
+    return "food-digestion";
+  }
+
+  if (includesAny(value, ["sleep", "insomnia", "rest", "tired", "fatigue", "night wake"])) {
+    return "sleep-rest";
+  }
+
+  if (
+    includesAny(value, [
+      "wellbeing",
+      "wellness",
+      "routine",
+      "lifestyle",
+      "energy",
+      "exercise",
+      "headache",
+      "skin",
+      "pain",
+    ])
+  ) {
+    return "daily-rhythm";
+  }
+
+  return null;
+}
+
+/** A compact, source-aware card for the conversational surfaces. */
+export function compactIndianWisdomForConcern(text: string): CompactIndianWisdom | null {
+  const topicKey = indianWisdomTopicForConcern(text);
+  if (!topicKey) return null;
+
+  if (topicKey === "hair-scalp") {
+    return {
+      topicKey,
+      title: "Indian Wisdom · hair and scalp",
+      summary:
+        "Ayurvedic texts discuss premature greying as palitya, considering ageing, constitution and daily habits. They do not establish reliable reversal.",
+      action:
+        "Track onset, family history, stress and diet; consider asking a doctor about B12, iron and thyroid.",
+      citations: [
+        {
+          label: "Charaka Samhita · CCRAS/NIIMH e-Samhita",
+          url: "https://niimh.nic.in/ebooks/ecaraka/index.php",
+        },
+      ],
+      caution: "Check oils, herbs or supplements with a qualified practitioner first.",
+    };
+  }
+
+  if (topicKey === "mind") {
+    return {
+      topicKey,
+      title: "Indian Wisdom · steadiness of mind",
+      summary:
+        "The Bhagavad Gita and Yoga Sutras describe steady practice and gently returning attention, without demanding that emotions disappear.",
+      action: "Try one minute of natural breathing; stop if it makes you more distressed.",
+      citations: [
+        {
+          label: "Bhagavad Gita · IIT Kanpur Gita Supersite",
+          url: "https://www.gitasupersite.iitk.ac.in/srimad",
+        },
+        {
+          label: "Patanjali Yoga Sutras · IIT Kanpur",
+          url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content",
+        },
+      ],
+      caution: "Reflection is not crisis or mental-health treatment.",
+    };
+  }
+
+  if (topicKey === "food-digestion") {
+    return {
+      topicKey,
+      title: "Indian Wisdom · food and digestion",
+      summary:
+        "Charaka Samhita gives importance to meal context, regularity and individual suitability rather than a single diet for everyone.",
+      action: "Notice meal timing, pace and comfort for one week without changing a prescribed diet.",
+      citations: [
+        {
+          label: "Charaka Samhita · CCRAS/NIIMH e-Samhita",
+          url: "https://niimh.nic.in/ebooks/ecaraka/index.php",
+        },
+      ],
+      caution: "Check fasting, detox, herbs or supplements with a qualified practitioner first.",
+    };
+  }
+
+  if (topicKey === "sleep-rest") {
+    return {
+      topicKey,
+      title: "Indian Wisdom · rest and rhythm",
+      summary:
+        "Yoga and Ayurvedic traditions value a steady rhythm and an unforced, supported body before attention practice.",
+      action: "Keep one regular sleep cue tonight and try three natural, unforced breaths.",
+      citations: [
+        {
+          label: "Patanjali Yoga Sutras · IIT Kanpur",
+          url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content",
+        },
+        {
+          label: "Charaka Samhita · CCRAS/NIIMH e-Samhita",
+          url: "https://niimh.nic.in/ebooks/ecaraka/index.php",
+        },
+      ],
+      caution: "Persistent sleep problems deserve medical review.",
+    };
+  }
+
+  return {
+    topicKey,
+    title: "Indian Wisdom · daily rhythm",
+    summary:
+      "Charaka Samhita and Yoga traditions place value on observing patterns and building gentle, repeatable routines.",
+    action: "Notice one link between timing, sleep, food, stress and how you feel today.",
+    citations: [
+      {
+        label: "Charaka Samhita · CCRAS/NIIMH e-Samhita",
+        url: "https://niimh.nic.in/ebooks/ecaraka/index.php",
+      },
+      {
+        label: "Patanjali Yoga Sutras · IIT Kanpur",
+        url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content",
+      },
+    ],
+    caution: "Traditional perspective; check treatment changes with a qualified practitioner.",
+  };
+}
+
 export function indianWisdomInsightForConcern(text: string): IndianWisdomInsight {
   const value = text.toLowerCase();
 
@@ -404,21 +614,7 @@ export function indianWisdomInsightForConcern(text: string): IndianWisdomInsight
 }
 
 export function formatIndianWisdomForChat(text: string) {
-  const insight = indianWisdomInsightForConcern(text);
-  return [
-    insight.title,
-    "",
-    insight.classicalLens,
-    "",
-    "Support to discuss:",
-    ...insight.supportIdeas.map((item) => `- ${item}`),
-    "",
-    "Ask a qualified practitioner:",
-    ...insight.askPractitioner.map((item) => `- ${item}`),
-    "",
-    "References:",
-    ...insight.citations.map((item) => `- ${item.label}: ${item.url}`),
-    "",
-    `Boundary: ${insight.caution}`,
-  ].join("\n");
+  const insight = compactIndianWisdomForConcern(text);
+  if (!insight) return "";
+  return `${insight.title}\n${insight.summary}\nTry: ${insight.action}\n${insight.caution}`;
 }
