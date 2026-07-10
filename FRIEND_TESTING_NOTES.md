@@ -56,3 +56,8 @@ Please share short answers:
 9. What would make you trust this more for a future real version?
 10. Any bugs, broken screens, or wording that should change before a wider demo?
 11. Did the Companion draft-and-confirm flow make it clear that you control what gets saved?
+12. After leaving for a few days, could you tell what to do next without replaying the tour?
+13. Did Record, Understand, Prepare and Ask explain the app clearly?
+14. Could you distinguish a classical Indian teaching from modern evidence on the Wisdom cards?
+15. Was it clear that Bhagavad Gita/Ayurveda/meditation reflections do not treat symptoms or replace professional care?
+16. Did Spiritual, Secular and Practical only wording give you enough control?

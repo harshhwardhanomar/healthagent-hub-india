@@ -1,5 +1,5 @@
 # PROJECT STATE V1
-**Last Updated:** 2026-07-08
+**Last Updated:** 2026-07-10
 
 ## 1. PROJECT OBJECTIVE
 * HealthAgent Hub India: family-first, India-only health vault + timeline + printable doctor-ready summary + safe rule-based (later LLM) AI Medical Council. Doctor-support only — never diagnosis/prescription. Current phase: Family POC → Release 0.1 family beta.
@@ -35,3 +35,11 @@
 * [ ] Re-run founder-manual-test-script end-to-end → update synthetic-qa-execution-report to "actual" → re-score master-readiness-review (target ≥8/10).
 * [ ] If ≥8: begin family onboarding per docs/product/family-beta-plan.md (consent conversations, one member at a time).
 * [ ] Next code work (post-sprint, in order): FIX-005 soft-pressure designed responses → FIX-006 council UI→server route → ESLint+automated safety tests (sprint-06/M-03) → dead-code cleanup (mockCouncil.ts, legacy M-0X mission files) → interim report upload-and-attach (optional).
+
+## 7. 2026-07-10 INDIA-CENTRIC EXPERIENCE BATCH
+* Master direction: `docs/company/india-centric-product-direction.md`; P-006: `docs/founder/proposals/P-006-indian-wisdom-guide.md`.
+* Added task map **Record · Understand · Prepare · Ask**, persistent “Show me what to do,” and dashboard Today/continue guidance.
+* Added authenticated `/wisdom` founder-test hub with 15 original-summary cards across Charaka, Patanjali, Bhagavad Gita, Swami Rama/Himalayan and reviewed meditation sources.
+* Added spiritual/secular/practical preference, theme filters, local saves, source/evidence separation and mental-health boundaries.
+* Floating Companion offers optional Wisdom only after a safe non-emergency reply; Not now and Don't ask again supported. No raw symptom text is passed to `/wisdom`; only a fixed wellbeing theme.
+* IMPORTANT: content visibly remains expert-review pending. It is not medical advice, diagnosis, therapy or a complementary-treatment regimen.

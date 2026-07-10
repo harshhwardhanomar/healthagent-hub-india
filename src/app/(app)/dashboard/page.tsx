@@ -9,6 +9,7 @@ import { Symptom, Medication, Vital } from "@/lib/types";
 import LifestyleSnapshot from "@/components/LifestyleSnapshot";
 import SectionIcon, { SectionKey } from "@/components/SectionIcon";
 import EmptyState from "@/components/EmptyState";
+import TodayGuide from "@/components/TodayGuide";
 
 function MetricCard({
   href,
@@ -98,6 +99,12 @@ export default function DashboardPage() {
         title={`${activeMember.full_name}'s Health Home`}
         subtitle="A calm overview of recent health activity."
         section="dashboard"
+      />
+
+      <TodayGuide
+        memberName={activeMember.full_name}
+        hasHealthData={symptoms.length + meds.length + counts.allergies + counts.labs > 0}
+        hasLabs={counts.labs > 0 || vital !== null}
       />
 
       {/* Founder feedback: the companion note + companion CTA tiles were

@@ -37,6 +37,28 @@ Last updated: 2026-07-07
 
 ---
 
+## 2026-07-10 — returning-user guidance + Indian Wisdom prototype
+
+### Today's Progress
+- Consolidated the India-centric direction in one master document.
+- Added task-based navigation, persistent “Show me what to do,” Today/continue guidance, and the authenticated Indian Wisdom hub.
+- Added static founder-test cards for Charaka, Patanjali, Bhagavad Gita, Swami Rama/Himalayan and reviewed meditation sources.
+- Added spiritual/secular/practical wording and a non-emergency Companion opt-in.
+
+### Problems Faced
+- Classical source interpretation, modern translations and Swami Rama content require expert/copyright review.
+- GitHub app connection is read-only for direct pushes; publication permission must be verified separately.
+
+### Solutions
+- Used original summaries, source links and prominent “review pending” labels. Kept classical context and modern evidence separate.
+
+### Next Steps
+- Run typecheck/build and safety smoke checks.
+- Founder/friends test comprehension before any broader release.
+- Arrange Ayurvedic, philosophical/yoga, mental-health and copyright review.
+
+---
+
 ## 2026-07-07 (evening) — mission batch + stabilization
 
 ### Today's Progress

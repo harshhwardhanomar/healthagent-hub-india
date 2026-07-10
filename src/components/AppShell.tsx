@@ -10,6 +10,8 @@ import FloatingHealthCompanion from "./FloatingHealthCompanion";
 import WelcomeJourney from "./WelcomeJourney";
 import { useI18n, LANGUAGES, Bi } from "@/lib/i18n";
 import SectionIcon, { SectionKey } from "@/components/SectionIcon";
+import TaskGuide from "@/components/TaskGuide";
+import { LAST_TASK_KEY } from "@/components/TodayGuide";
 import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 
 type NavItem = { href: string; key: string; section: SectionKey };
@@ -21,30 +23,31 @@ type NavItem = { href: string; key: string; section: SectionKey };
 // Note: /photos left out on purpose — photo capture now lives inside Symptoms.
 const TOP_NAV: NavItem[] = [
   { href: "/dashboard", key: "nav.home", section: "dashboard" },
-  { href: "/timeline", key: "nav.timeline", section: "timeline" },
 ];
 
 const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
   {
-    id: "daily",
-    label: "Daily Log",
+    id: "record",
+    label: "Record",
     items: [
       { href: "/symptoms", key: "nav.symptoms", section: "symptoms" },
       { href: "/lifestyle", key: "nav.lifestyle", section: "lifestyle" },
-    ],
-  },
-  {
-    id: "records",
-    label: "Health Records",
-    items: [
       { href: "/medicines", key: "nav.medicines", section: "medicines" },
       { href: "/allergies", key: "nav.allergies", section: "allergies" },
       { href: "/labs", key: "nav.labs", section: "labs" },
     ],
   },
   {
-    id: "ai",
-    label: "AI Care",
+    id: "understand",
+    label: "Understand",
+    items: [
+      { href: "/timeline", key: "nav.timeline", section: "timeline" },
+      { href: "/wisdom", key: "nav.wisdom", section: "wisdom" },
+    ],
+  },
+  {
+    id: "prepare-ask",
+    label: "Prepare & Ask",
     items: [
       { href: "/companion", key: "nav.companion", section: "companion" },
       { href: "/council", key: "nav.council", section: "council" },
@@ -91,6 +94,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  // Remember the last meaningful area so the dashboard can offer a genuine
+  // "continue where you left off" action after days away. No health text is
+  // stored here — only a fixed app route and its navigation label.
+  useEffect(() => {
+    if (pathname === "/dashboard") return;
+    const item = [...TOP_NAV, ...NAV_GROUPS.flatMap((group) => group.items)].find(
+      (candidate) => pathname.startsWith(candidate.href)
+    );
+    if (!item) return;
+    try {
+      localStorage.setItem(
+        LAST_TASK_KEY,
+        JSON.stringify({ href: item.href, label: t(item.key) })
+      );
+    } catch {
+      // Local storage may be unavailable; orientation still works without it.
+    }
+  }, [pathname, t]);
 
   function toggleGroup(id: string) {
     setOpenGroups((current) => {
@@ -223,6 +245,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {nav}
 
         <div className="mt-auto space-y-3">
+          <TaskGuide />
           {langSelector}
           <button
             onClick={signOut}
@@ -261,6 +284,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             {nav}
+            <TaskGuide compact />
             {langSelector}
             <button onClick={signOut} className="flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-medium text-slate-500">
               <LogOut size={16} strokeWidth={1.5} /> {t("nav.signout")}

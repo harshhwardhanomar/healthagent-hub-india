@@ -19,6 +19,7 @@ import { useMember } from "@/components/MemberContext";
 import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { AgentDef } from "@/lib/council/registry";
 import { fullSelectableAgents, quickExpertAgents } from "@/lib/council/router";
+import { wisdomThemeFromConcern } from "@/lib/indianWisdom";
 
 const CONSENT_BLOCKED_COPY =
   "Turn on AI Council consent in Settings to use this feature.";
@@ -29,6 +30,7 @@ const DISCLAIMER =
 const BRAND_LOGO = "/brand/logo-full.png"; // the ONE brand mark, everywhere.
 const FALLBACK_NOTE =
   "The smart companion is offline right now. You can still use the guided intake on the Companion page.";
+const WISDOM_PROMPT_KEY = "hah_wisdom_prompt_v1";
 
 type ThreadMsg = { role: "user" | "assistant"; content: string };
 
@@ -74,6 +76,7 @@ export default function FloatingHealthCompanion() {
   const [photoMessage, setPhotoMessage] = useState("");
   const [suggestedAction, setSuggestedAction] = useState<string | null>(null);
   const [okayClicked, setOkayClicked] = useState(false);
+  const [wisdomInviteVisible, setWisdomInviteVisible] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const quickExperts = useMemo(() => quickExpertAgents(), []);
@@ -84,6 +87,10 @@ export default function FloatingHealthCompanion() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [thread, thinking, emergencyVariant]);
+
+  useEffect(() => {
+    setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,6 +129,7 @@ export default function FloatingHealthCompanion() {
     setShowAllExperts(false);
     setSuggestedAction(null);
     setOkayClicked(false);
+    setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
   }
 
   // FIXED slug → button map. The router targets are real app pages only.
@@ -205,6 +213,7 @@ export default function FloatingHealthCompanion() {
         setSuggestedAction(null);
       }
       setThread((t) => [...t, { role: "assistant", content: reply }]);
+      setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
     } catch {
       setOffline(true);
     } finally {
@@ -303,6 +312,17 @@ export default function FloatingHealthCompanion() {
     );
     router.push("/summary?draft=companion");
     setOpen(false);
+  }
+
+  function openWisdom() {
+    const theme = wisdomThemeFromConcern(firstConcern());
+    router.push(`/wisdom?theme=${theme}&from=companion`);
+    setOpen(false);
+  }
+
+  function stopWisdomPrompts() {
+    localStorage.setItem(WISDOM_PROMPT_KEY, "off");
+    setWisdomInviteVisible(false);
   }
 
   return (
@@ -467,6 +487,27 @@ export default function FloatingHealthCompanion() {
                       <p className="text-xs leading-5 text-slate-500">
                         {DISCLAIMER} Nothing is saved from this chat — the next page asks you to review and confirm.
                       </p>
+                      {wisdomInviteVisible && !thinking && (
+                        <div className="rounded-3xl border border-orange-200 bg-orange-50 p-4 text-sm text-slate-700">
+                          <p className="font-semibold text-orange-900">
+                            Would you like an Indian wisdom perspective that may support your wellbeing?
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-slate-600">
+                            Optional reflection only — it does not treat the symptom or replace professional care.
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" className="btn-primary" onClick={openWisdom}>
+                              Yes, show me
+                            </button>
+                            <button type="button" className="btn-secondary" onClick={() => setWisdomInviteVisible(false)}>
+                              Not now
+                            </button>
+                            <button type="button" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-500 underline" onClick={stopWisdomPrompts}>
+                              Don&apos;t ask me again
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 

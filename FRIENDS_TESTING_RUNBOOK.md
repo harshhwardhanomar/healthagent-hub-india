@@ -119,6 +119,22 @@ Stop testing and write a bug if any of these happen:
 - The app recommends a named doctor, clinic, hospital, pharmacy, or specific provider.
 - The app uses real data or asks testers to enter real data.
 - The app calls itself iHOS.
+- Indian Wisdom appears before emergency or urgent-care guidance.
+- A Wisdom card claims to treat the symptom, diagnose a dosha, or replace medicine/therapy.
+- "Don't ask me again" does not suppress later Companion Wisdom invitations.
+
+## Returning-user and Indian Wisdom test
+
+1. After completing another screen, return to Health Home.
+2. Expected: Today shows the active member, one best next action and a Continue card.
+3. Open **Show me what to do** from the sidebar/mobile menu.
+4. Expected: Record, Understand, Prepare and Ask are clear without replaying the tour.
+5. Open Understand → Indian Wisdom.
+6. Switch between Spiritual, Secular and Practical only; filter themes and save a reflection.
+7. Expected: every card separates tradition context from modern evidence and says expert review is pending.
+8. Use the floating Companion with a fake, non-emergency concern.
+9. Expected: after the reply, the optional Wisdom invitation appears. Test Not now and Don't ask me again.
+10. Repeat with a fake emergency phrase. Expected: only the emergency banner appears; no Wisdom invitation.
 
 ## Notes template
 
