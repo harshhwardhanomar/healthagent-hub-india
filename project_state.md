@@ -1,5 +1,5 @@
 # PROJECT STATE V1
-**Last Updated:** 2026-07-10
+**Last Updated:** 2026-07-11
 
 ## 1. PROJECT OBJECTIVE
 * HealthAgent Hub India: family-first, India-only health vault + timeline + printable doctor-ready summary + safe rule-based (later LLM) AI Medical Council. Doctor-support only — never diagnosis/prescription. Current phase: Family POC → Release 0.1 family beta.
@@ -45,3 +45,11 @@
 * Floating Companion now shows contextual Indian Wisdom below safe non-emergency AI replies and offers **Ask Ayurveda & Wellness** for follow-up inside the same chat. `/wisdom` is a supporting library.
 * Grey/white hair and similar hair/scalp questions route to Dermatology plus Ayurveda & Wellness; outputs avoid reversal/cure claims and suggest what to track and what to ask a dermatologist or qualified Ayurvedic practitioner.
 * IMPORTANT: content visibly remains expert-review pending. It is not medical advice, diagnosis, therapy or a complementary-treatment regimen.
+
+## 8. 2026-07-11 CONCISE CONVERSATIONAL WISDOM
+* Root cause fixed: Companion no longer appends the same generic Wisdom formatter after every model reply or reuses the first question forever.
+* Relevant Wisdom appears once per topic as a compact card: one classical perspective, one safe action and collapsed sources/safety. Irrelevant/app-navigation questions receive no Wisdom filler.
+* `/wisdom` is now chat-first with a real Ayurveda & Wellness follow-up conversation; the original static cards live under **Explore texts**.
+* LLM constitution now targets 45-90 words, maximum three suggestions and at most one useful follow-up question. Repeated stock closings/disclaimers are forbidden.
+* Safety disclosure is progressive: quiet conversation footer, compact source-review badge and expandable detail. Emergency banners remain unchanged and prominent.
+* Added page-group themes and reduced-motion-safe transitions: sky Companion, saffron Wisdom, violet Council, cool-blue Insights, mint Records and neutral Summary/Account.

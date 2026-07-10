@@ -1,5 +1,5 @@
 Status: Founder Master Direction
-Last updated: 2026-07-10
+Last updated: 2026-07-11
 
 # India-Centric Product Direction
 
@@ -28,7 +28,9 @@ Use a Today card, resume-last-task, contextual empty states, stable task-based n
 
 ## Indian Wisdom
 
-Primary experience: Indian Wisdom appears inline under the Companion/AI Council answer when the situation is non-emergency and consent is active. It is not mainly a static page. The `/wisdom` hub remains a supporting library for browsing, reflection and source review.
+Primary experience: Indian Wisdom appears as a compact inline card under a relevant Companion/AI Council answer when the situation is non-emergency and consent is active. It appears once per concern/topic, never after every reply. Questions with no meaningful Wisdom match receive no generic filler.
+
+The `/wisdom` hub is chat-first: **Ask Wisdom** is the default experience and continues follow-up questions with the Ayurveda & Wellness guide. The original cards remain under a secondary **Explore texts** view for browsing, reflection and source review.
 
 The bot maps the user's concern to an educational Indian Wisdom perspective and clearly separates:
 
@@ -40,7 +42,20 @@ The bot maps the user's concern to an educational Indian Wisdom perspective and 
 
 For example, if a user asks about reversing grey hair, the modern answer must avoid cure/reversal claims. Below it, Indian Wisdom may explain the Ayurvedic lens around palitya/khalitya, routine, stress, digestion and constitution, then suggest what to track and what to ask a dermatologist or qualified Ayurvedic practitioner. It must not generate herbs, oils, rasayana, detox, doses, recipes or treatment plans.
 
-Interactive handoff: after the inline section, the user can choose **Ask Ayurveda & Wellness**. That guide may answer follow-up questions using Indian Wisdom source families, but remains educational and practitioner-directed.
+Interactive handoff: after the inline section, the user can choose **Ask Wisdom Guide** in the same Companion thread or **Continue in Wisdom** on the dedicated chat-first page. That guide may answer follow-up questions using Indian Wisdom source families, but remains educational and practitioner-directed.
+
+## Conversation and disclosure design
+
+- Default model answers are 45-90 words and stay under 120 words outside emergency/crisis guidance.
+- Use at most three short suggestions and one useful follow-up question.
+- Give the direct answer first; do not repeat a stock closing question or disclaimer.
+- Keep the general boundary in one quiet conversation footer. Show expanded safety text only when the concern needs it.
+- Indian Wisdom cards show one traditional perspective, one safe action and collapsed **Sources & safety**.
+- Consumer pages use **Beta · source review in progress** instead of internal “Founder testing content” panels.
+
+## Contextual visual themes
+
+The app shell stays familiar while page groups receive a restrained color wash: Home warm ivory/navy; Companion sky blue; Indian Wisdom saffron/ivory/leaf; AI Council indigo/violet; Timeline/Labs cool blue/lavender; records mint/teal; Doctor Summary neutral white/navy; Account fog/slate. Motion is subtle (roughly 220-280ms) and disabled when reduced motion is preferred. Emergency red remains exclusive to genuine urgency.
 
 ### Source families
 
@@ -77,11 +92,12 @@ Explain purpose, general mechanism, relevant body systems, common effects, serio
 - task-based navigation and persistent guide;
 - Today/continue experience;
 - `/wisdom` hub behind authenticated access;
-- inline Indian Wisdom under safe Companion/AI Council answers;
+- concise inline Indian Wisdom once per relevant concern;
 - Ayurveda & Wellness follow-up guide from the same chat flow;
-- `/wisdom` library for browsing and reflection, clearly marked “expert review pending”;
+- chat-first `/wisdom` experience with the card library under Explore texts;
 - spiritual/secular/practical preference;
-- Not now and Don't ask again respected for wisdom prompts;
+- quiet, expandable source/safety disclosure and persistent opt-out;
+- contextual page themes and reduced-motion-safe transitions;
 - emergency/mental-health boundaries remain upstream.
 
 ### Before public health guidance

@@ -122,9 +122,14 @@ export async function POST(req: Request) {
     .replace(/^models\//, "");
   const model =
     rawModel || (provider === "gemini" ? DEFAULT_GEMINI_MODEL : DEFAULT_MODEL);
-  const system = body?.guide
-    ? `${COMPANION_SYSTEM_PROMPT}\n\nCONTEXT: The user chose the "${body.guide}" guide — keep your focus on that area while following every rule above.`
-    : COMPANION_SYSTEM_PROMPT;
+  const isWisdomGuide = body?.guide?.toLowerCase().includes("ayurveda") === true;
+  const guideContext = body?.guide
+    ? `\n\nCONTEXT: The user chose the "${body.guide}" guide — keep your focus on that area while following every rule above.`
+    : "";
+  const wisdomContext = isWisdomGuide
+    ? `\n\nWISDOM MODE: Lead with the Indian-tradition perspective rather than a general Health Companion answer. Use only these approved source families: Charaka Samhita, Patanjali Yoga Sutras, Bhagavad Gita, Swami Rama/Himalayan meditation tradition, and reviewed meditation-safety guides. If no verified match is available, say so briefly. Never invent or quote an unverified passage, chapter, verse or classical remedy.`
+    : "";
+  const system = `${COMPANION_SYSTEM_PROMPT}${guideContext}${wisdomContext}`;
 
   let replyText: string;
   try {

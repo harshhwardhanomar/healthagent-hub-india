@@ -19,14 +19,16 @@ import { useMember } from "@/components/MemberContext";
 import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { AgentDef } from "@/lib/council/registry";
 import { fullSelectableAgents, quickExpertAgents } from "@/lib/council/router";
-import { formatIndianWisdomForChat, wisdomThemeFromConcern } from "@/lib/indianWisdom";
+import {
+  CompactIndianWisdom,
+  compactIndianWisdomForConcern,
+} from "@/lib/indianWisdom";
 
 const CONSENT_BLOCKED_COPY =
   "Turn on AI Council consent in Settings to use this feature.";
-const GREETING =
-  "How are you feeling today? You can tell me anything — or pick an expert to talk to.";
+const GREETING = "What would you like help with today?";
 const DISCLAIMER =
-  "This is not a diagnosis or prescription. Please consult a registered medical professional.";
+  "General guidance—not a diagnosis. Check treatment changes with a qualified professional.";
 const BRAND_LOGO = "/brand/logo-full.png"; // the ONE brand mark, everywhere.
 const FALLBACK_NOTE =
   "The smart companion is offline right now. You can still use the guided intake on the Companion page.";
@@ -34,7 +36,13 @@ const WISDOM_PROMPT_KEY = "hah_wisdom_prompt_v1";
 const AYURVEDA_AGENT_ID = "ayurveda_wellness";
 const AYURVEDA_AGENT_LABEL = "Ayurveda & Wellness";
 
-type ThreadMsg = { role: "user" | "assistant"; content: string };
+type ThreadMsg = {
+  role: "user" | "assistant";
+  content: string;
+  kind?: "chat" | "wisdom";
+  wisdom?: CompactIndianWisdom;
+  wisdomConcern?: string;
+};
 
 // ---- Suggested-action protocol -------------------------------------------
 // The model may end a reply with a tag like [[ACTION:log_meal]] (instructed
@@ -44,11 +52,10 @@ type ThreadMsg = { role: "user" | "assistant"; content: string };
 const ACTION_RE = /\n?\s*\[\[\s*ACTION\s*:\s*([a-z_]+)\s*\]\]\s*$/i;
 
 const OKAY_USER_TEXT = "I'm okay for now 👍";
-const OKAY_REPLY =
-  "Glad I could help! If you'd like to keep a record of this, you can save the chat as a symptom note, ask the AI Council for a doctor-type suggestion, or prepare a doctor summary — the buttons are just below. Otherwise, take care, and come back anytime.";
+const OKAY_REPLY = "Take care. I’m here whenever you need me.";
 
 function transcriptNotes(thread: ThreadMsg[], guide: string | null) {
-  const lines = thread.map(
+  const lines = thread.filter((m) => m.kind !== "wisdom").map(
     (m) => `${m.role === "user" ? "You" : "Companion"}: ${m.content}`
   );
   return [
@@ -78,7 +85,8 @@ export default function FloatingHealthCompanion() {
   const [photoMessage, setPhotoMessage] = useState("");
   const [suggestedAction, setSuggestedAction] = useState<string | null>(null);
   const [okayClicked, setOkayClicked] = useState(false);
-  const [wisdomInviteVisible, setWisdomInviteVisible] = useState(false);
+  const [wisdomEnabled, setWisdomEnabled] = useState(false);
+  const shownWisdomTopicsRef = useRef<Set<string>>(new Set());
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const quickExperts = useMemo(() => quickExpertAgents(), []);
@@ -91,7 +99,7 @@ export default function FloatingHealthCompanion() {
   }, [thread, thinking, emergencyVariant]);
 
   useEffect(() => {
-    setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
+    setWisdomEnabled(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
   }, []);
 
   useEffect(() => {
@@ -131,7 +139,8 @@ export default function FloatingHealthCompanion() {
     setShowAllExperts(false);
     setSuggestedAction(null);
     setOkayClicked(false);
-    setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
+    shownWisdomTopicsRef.current.clear();
+    setWisdomEnabled(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
   }
 
   // FIXED slug → button map. The router targets are real app pages only.
@@ -182,7 +191,12 @@ export default function FloatingHealthCompanion() {
       const res = await fetch("/api/companion", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: nextThread, guide: guideLabel }),
+        body: JSON.stringify({
+          messages: nextThread
+            .filter((message) => message.kind !== "wisdom")
+            .map(({ role, content }) => ({ role, content })),
+          guide: guideLabel,
+        }),
       });
       if (res.status === 403) {
         setConsented(false);
@@ -214,18 +228,33 @@ export default function FloatingHealthCompanion() {
       } else {
         setSuggestedAction(null);
       }
-      const shouldShowWisdom =
-        localStorage.getItem(WISDOM_PROMPT_KEY) !== "off" &&
-        guideLabel !== AYURVEDA_AGENT_LABEL;
-      const wisdomMessage = shouldShowWisdom
-        ? { role: "assistant" as const, content: formatIndianWisdomForChat(firstConcernFrom(nextThread)) }
-        : null;
+      const latestConcern = latestUserConcernFrom(nextThread);
+      const compactWisdom = compactIndianWisdomForConcern(latestConcern);
+      const shouldShowWisdom = Boolean(
+        compactWisdom &&
+          localStorage.getItem(WISDOM_PROMPT_KEY) !== "off" &&
+          guideLabel !== AYURVEDA_AGENT_LABEL &&
+          !shownWisdomTopicsRef.current.has(compactWisdom.topicKey)
+      );
+      if (shouldShowWisdom && compactWisdom) {
+        shownWisdomTopicsRef.current.add(compactWisdom.topicKey);
+      }
+      const wisdomMessage: ThreadMsg | null =
+        shouldShowWisdom && compactWisdom
+          ? {
+              role: "assistant",
+              content: compactWisdom.summary,
+              kind: "wisdom",
+              wisdom: compactWisdom,
+              wisdomConcern: latestConcern,
+            }
+          : null;
       setThread((t) => [
         ...t,
         { role: "assistant", content: reply },
         ...(wisdomMessage ? [wisdomMessage] : []),
       ]);
-      setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
+      setWisdomEnabled(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
     } catch {
       setOffline(true);
     } finally {
@@ -289,8 +318,8 @@ export default function FloatingHealthCompanion() {
     return thread.find((m) => m.role === "user")?.content ?? "";
   }
 
-  function firstConcernFrom(items: ThreadMsg[]) {
-    return items.find((m) => m.role === "user")?.content ?? "";
+  function latestUserConcernFrom(items: ThreadMsg[]) {
+    return [...items].reverse().find((m) => m.role === "user")?.content ?? "";
   }
 
   function saveAsSymptom() {
@@ -330,26 +359,22 @@ export default function FloatingHealthCompanion() {
     setOpen(false);
   }
 
-  function openWisdom() {
-    const theme = wisdomThemeFromConcern(firstConcern());
-    router.push(`/wisdom?theme=${theme}&from=companion`);
+  function openWisdom(concern = latestUserConcernFrom(thread) || firstConcern()) {
+    sessionStorage.setItem("healthagent.wisdomDraft", concern);
+    router.push("/wisdom?from=companion");
     setOpen(false);
   }
 
   function stopWisdomPrompts() {
     localStorage.setItem(WISDOM_PROMPT_KEY, "off");
-    setWisdomInviteVisible(false);
+    setWisdomEnabled(false);
   }
 
-  function askAyurvedaFollowUp() {
+  function askAyurvedaFollowUp(concern = latestUserConcernFrom(thread) || firstConcern()) {
     if (thinking) return;
     setGuide(AYURVEDA_AGENT_LABEL);
     setSelectedAgentId(AYURVEDA_AGENT_ID);
-    setWisdomInviteVisible(false);
-    const concern = firstConcern();
-    const opening =
-      "Please continue as the Ayurveda & Wellness guide. Explain the Indian wisdom view for my concern, cite the source family, and keep it educational. Do not prescribe herbs, supplements, detox, oils, doses, or a treatment plan. My concern is: " +
-      concern;
+    const opening = `Tell me more about the Indian Wisdom perspective on: ${concern}`;
     submitMessage(opening, AYURVEDA_AGENT_LABEL);
   }
 
@@ -364,10 +389,10 @@ export default function FloatingHealthCompanion() {
             onClick={() => setOpen(false)}
           />
           <aside
-            className="absolute bottom-0 right-0 flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-t-[2rem] border border-white/80 bg-white shadow-[0_-18px_60px_rgba(47,93,124,0.18)] md:bottom-5 md:right-5 md:h-[min(760px,calc(100dvh-2.5rem))] md:w-[430px] md:rounded-[2rem]"
+            className="animate-drawer-in absolute bottom-0 right-0 flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-t-[2rem] border border-sky-100 bg-gradient-to-b from-sky-50 via-white to-white shadow-[0_-18px_60px_rgba(47,93,124,0.18)] md:bottom-5 md:right-5 md:h-[min(780px,calc(100dvh-2.5rem))] md:w-[480px] md:rounded-[2rem]"
             aria-label="Health Companion drawer"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-sand-200/80 bg-white/90 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-sky-100 bg-sky-50/90 px-4 py-3 backdrop-blur">
               <div className="flex items-center gap-3">
                 <Image
                   src={BRAND_LOGO}
@@ -422,7 +447,7 @@ export default function FloatingHealthCompanion() {
               ) : (
                 <>
                   {!started && (
-                    <div className="rounded-3xl border border-calm-100 bg-calm-50/70 p-4 text-sm leading-6 text-slate-700">
+                    <div className="rounded-3xl border border-sky-100 bg-white/75 p-4 text-sm leading-6 text-slate-700 shadow-sm">
                       <p className="font-medium text-calm-900">{GREETING}</p>
                       {activeMember && (
                         <p className="mt-2 text-xs text-slate-500">For {activeMember.full_name}.</p>
@@ -437,18 +462,87 @@ export default function FloatingHealthCompanion() {
                           Talking with: {guide} guide
                         </div>
                       )}
-                      {thread.map((m, i) => (
-                        <div
-                          key={i}
-                          className={`animate-in max-w-[85%] whitespace-pre-line rounded-3xl px-4 py-2.5 text-sm leading-6 ${
-                            m.role === "user"
-                              ? "ml-auto rounded-br-lg bg-calm-600 text-white"
-                              : "mr-auto rounded-bl-lg border border-sand-200 bg-sand-50/80 text-slate-700"
-                          }`}
-                        >
-                          {m.content}
-                        </div>
-                      ))}
+                      {thread.map((m, i) => {
+                        if (m.kind === "wisdom" && m.wisdom) {
+                          return (
+                            <article
+                              key={i}
+                              className="animate-in mr-auto max-w-[94%] rounded-3xl rounded-bl-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-[#fffaf1] to-white p-4 text-sm text-slate-700 shadow-sm"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-orange-700">
+                                    Indian Wisdom
+                                  </p>
+                                  <h3 className="mt-1 font-semibold text-slate-900">
+                                    {m.wisdom.title.replace("Indian Wisdom · ", "")}
+                                  </h3>
+                                </div>
+                                <span className="rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-100">
+                                  Source-aware
+                                </span>
+                              </div>
+                              <p className="mt-2 leading-5">{m.wisdom.summary}</p>
+                              <p className="mt-2 rounded-2xl bg-white/80 px-3 py-2 leading-5">
+                                <strong>Try:</strong> {m.wisdom.action}
+                              </p>
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  className="rounded-full bg-orange-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-orange-700"
+                                  onClick={() => askAyurvedaFollowUp(m.wisdomConcern)}
+                                >
+                                  Ask Wisdom Guide
+                                </button>
+                                <button
+                                  type="button"
+                                  className="rounded-full border border-orange-200 bg-white px-3 py-2 text-xs font-semibold text-orange-900"
+                                  onClick={() => openWisdom(m.wisdomConcern)}
+                                >
+                                  Continue in Wisdom
+                                </button>
+                              </div>
+                              <details className="mt-3 text-xs text-slate-500">
+                                <summary className="cursor-pointer font-semibold text-slate-600">
+                                  Sources &amp; safety
+                                </summary>
+                                <div className="mt-2 space-y-2 border-t border-orange-100 pt-2 leading-5">
+                                  {m.wisdom.citations.map((citation) => (
+                                    <a
+                                      key={citation.url}
+                                      href={citation.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="block font-medium text-calm-700 underline decoration-calm-200 underline-offset-2"
+                                    >
+                                      {citation.label}
+                                    </a>
+                                  ))}
+                                  <p>{m.wisdom.caution}</p>
+                                  {wisdomEnabled && (
+                                    <button type="button" className="font-semibold underline" onClick={stopWisdomPrompts}>
+                                      Hide future Wisdom suggestions
+                                    </button>
+                                  )}
+                                </div>
+                              </details>
+                            </article>
+                          );
+                        }
+
+                        return (
+                          <div
+                            key={i}
+                            className={`animate-in max-w-[88%] whitespace-pre-line rounded-3xl px-4 py-2.5 text-sm leading-6 ${
+                              m.role === "user"
+                                ? "ml-auto rounded-br-lg bg-calm-600 text-white"
+                                : "mr-auto rounded-bl-lg border border-sky-100 bg-white/90 text-slate-700 shadow-sm"
+                            }`}
+                          >
+                            {m.content}
+                          </div>
+                        );
+                      })}
                       {thinking && (
                         <div className="mr-auto max-w-[85%] rounded-3xl rounded-bl-lg border border-sand-200 bg-sand-50/80 px-4 py-2.5 text-sm text-slate-400">
                           <span className="inline-flex gap-1">
@@ -478,7 +572,7 @@ export default function FloatingHealthCompanion() {
                   )}
 
                   {hasReply && (
-                    <div className="animate-in space-y-3 rounded-3xl border border-calm-100 bg-white/95 p-3">
+                    <div className="animate-in space-y-3 rounded-3xl border border-sky-100 bg-white/90 p-3 shadow-sm">
                       {(() => {
                         const action = suggestedAction ? actionForSlug(suggestedAction) : null;
                         if (!action || thinking) return null;
@@ -492,61 +586,37 @@ export default function FloatingHealthCompanion() {
                           </button>
                         );
                       })()}
-                      <div className="flex flex-wrap gap-2">
-                        <button type="button" className="btn-secondary" onClick={saveAsSymptom}>
-                          Save as symptom entry
+                      {!okayClicked && !thinking && (
+                        <button
+                          type="button"
+                          className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-calm-800 hover:bg-sky-100"
+                          onClick={clickOkay}
+                        >
+                          {OKAY_USER_TEXT}
                         </button>
-                        <button type="button" className="btn-secondary" onClick={askCouncil}>
-                          Ask the AI Council
-                        </button>
-                        <button type="button" className="btn-secondary" onClick={prepareSummary}>
-                          Prepare doctor summary
-                        </button>
-                        <button type="button" className="btn-secondary" onClick={askAyurvedaFollowUp}>
-                          Ask Ayurveda & Wellness
-                        </button>
-                        {!okayClicked && !thinking && (
-                          <button
-                            type="button"
-                            className="rounded-full border border-calm-200 bg-calm-50 px-3 py-1.5 text-xs font-semibold text-calm-800 hover:bg-calm-100"
-                            onClick={clickOkay}
-                          >
-                            {OKAY_USER_TEXT}
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-xs leading-5 text-slate-500">
-                        {DISCLAIMER} Nothing is saved from this chat — the next page asks you to review and confirm.
-                      </p>
-                      {wisdomInviteVisible && !thinking && (
-                        <div className="rounded-3xl border border-orange-200 bg-orange-50 p-4 text-sm text-slate-700">
-                          <p className="font-semibold text-orange-900">
-                            Indian Wisdom is already shown below the AI answer.
-                          </p>
-                          <p className="mt-1 text-xs leading-5 text-slate-600">
-                            You can continue with the Ayurveda & Wellness guide for educational follow-up. It will cite source families and will not prescribe herbs, supplements, detox, oils, doses, or treatment plans.
-                          </p>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <button type="button" className="btn-primary" onClick={askAyurvedaFollowUp}>
-                              Ask Ayurveda guide
-                            </button>
-                            <button type="button" className="btn-secondary" onClick={openWisdom}>
-                              Open wisdom library
-                            </button>
-                            <button type="button" className="btn-secondary" onClick={() => setWisdomInviteVisible(false)}>
-                              Not now
-                            </button>
-                            <button type="button" className="rounded-full px-3 py-2 text-xs font-semibold text-slate-500 underline" onClick={stopWisdomPrompts}>
-                              Don&apos;t ask me again
-                            </button>
-                          </div>
-                        </div>
                       )}
+                      <details className="rounded-2xl border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs">
+                        <summary className="cursor-pointer font-semibold text-slate-600">More actions</summary>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button type="button" className="btn-secondary" onClick={saveAsSymptom}>
+                            Save symptom
+                          </button>
+                          <button type="button" className="btn-secondary" onClick={askCouncil}>
+                            Ask AI Council
+                          </button>
+                          <button type="button" className="btn-secondary" onClick={prepareSummary}>
+                            Doctor summary
+                          </button>
+                        </div>
+                      </details>
+                      <p className="text-xs leading-5 text-slate-500">
+                        {DISCLAIMER} Nothing saves until you confirm.
+                      </p>
                     </div>
                   )}
 
                   {!offline && (
-                    <form onSubmit={send} className="space-y-3">
+                    <form onSubmit={send} className="sticky bottom-0 z-10 space-y-3 rounded-3xl border border-sky-100 bg-white/95 p-3 shadow-[0_-10px_30px_rgba(47,93,124,0.08)] backdrop-blur">
                       {!started && (
                         <label className="label" htmlFor="floating-companion-input">
                           Tell the companion

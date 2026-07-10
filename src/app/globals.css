@@ -10,6 +10,82 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Contextual page moods. The shell remains familiar while a restrained 8-12%
+   color wash helps users understand where they are. Emergency red is never
+   used as a decorative theme. */
+.app-theme {
+  --theme-start: #fbfaf7;
+  --theme-middle: #f4f8f8;
+  --theme-end: #fff8ed;
+  --theme-glow: rgba(139, 207, 163, 0.14);
+  --theme-panel: rgba(255, 255, 255, 0.76);
+  background:
+    radial-gradient(circle at 88% 5%, var(--theme-glow), transparent 34rem),
+    linear-gradient(135deg, var(--theme-start), var(--theme-middle) 52%, var(--theme-end));
+  transition: background-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-theme[data-page-theme="companion"] {
+  --theme-start: #f4faff;
+  --theme-middle: #eaf6ff;
+  --theme-end: #fbfdff;
+  --theme-glow: rgba(56, 189, 248, 0.14);
+  --theme-panel: rgba(247, 252, 255, 0.82);
+}
+
+.app-theme[data-page-theme="wisdom"] {
+  --theme-start: #fffaf1;
+  --theme-middle: #fff5e5;
+  --theme-end: #f6fbf5;
+  --theme-glow: rgba(246, 181, 107, 0.2);
+  --theme-panel: rgba(255, 251, 244, 0.84);
+}
+
+.app-theme[data-page-theme="council"] {
+  --theme-start: #f8f7ff;
+  --theme-middle: #f0efff;
+  --theme-end: #fbfbff;
+  --theme-glow: rgba(139, 92, 246, 0.12);
+  --theme-panel: rgba(250, 249, 255, 0.82);
+}
+
+.app-theme[data-page-theme="insights"] {
+  --theme-start: #f7f9ff;
+  --theme-middle: #eef3ff;
+  --theme-end: #fbfdff;
+  --theme-glow: rgba(99, 102, 241, 0.11);
+  --theme-panel: rgba(249, 251, 255, 0.82);
+}
+
+.app-theme[data-page-theme="records"] {
+  --theme-start: #f7fcfa;
+  --theme-middle: #edf9f3;
+  --theme-end: #fffdf8;
+  --theme-glow: rgba(16, 185, 129, 0.11);
+  --theme-panel: rgba(248, 253, 251, 0.82);
+}
+
+.app-theme[data-page-theme="summary"] {
+  --theme-start: #fbfcfd;
+  --theme-middle: #f5f7f8;
+  --theme-end: #ffffff;
+  --theme-glow: rgba(47, 93, 124, 0.08);
+  --theme-panel: rgba(255, 255, 255, 0.86);
+}
+
+.app-theme[data-page-theme="account"] {
+  --theme-start: #fafafa;
+  --theme-middle: #f4f6f7;
+  --theme-end: #fbfaf7;
+  --theme-glow: rgba(100, 116, 139, 0.08);
+  --theme-panel: rgba(255, 255, 255, 0.82);
+}
+
+.app-shell-panel {
+  background: var(--theme-panel);
+  transition: background-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer components {
   .card {
     @apply rounded-3xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur transition duration-200 ease-premium;
@@ -91,8 +167,40 @@ body {
 .animate-in {
   animation: hah-fade-up 0.25s ease-out both;
 }
+
+@keyframes hah-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: hah-page-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hah-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-drawer-in {
+  animation: hah-drawer-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-in {
+  .animate-in,
+  .animate-page-in,
+  .animate-drawer-in {
     animation: none;
   }
 }
