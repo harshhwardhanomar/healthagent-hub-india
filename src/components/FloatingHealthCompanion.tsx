@@ -482,9 +482,16 @@ export default function FloatingHealthCompanion() {
                         className="input min-h-[72px]"
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          // Chat-standard keys: Enter sends, Shift+Enter = new line.
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            if (consented === true) submitMessage(input);
+                          }
+                        }}
                         placeholder={
                           started
-                            ? "Type your reply…"
+                            ? "Type your reply… (Enter to send, Shift+Enter for a new line)"
                             : "Describe how you're feeling, a symptom, or ask a question…"
                         }
                       />

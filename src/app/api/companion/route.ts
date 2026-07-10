@@ -45,7 +45,8 @@ const GEMINI_LADDER = [
   "gemini-2.0-flash",
   "gemini-flash-lite-latest",
 ];
-const GEMINI_ATTEMPT_TIMEOUT_MS = 20_000; // fresh timer PER attempt
+const GEMINI_ATTEMPT_TIMEOUT_MS = 12_000; // fresh timer PER attempt — keeps a
+// full 5-rung ladder walk inside Vercel's 60s function budget.
 let cachedGeminiModel: string | null = null; // survives across warm invocations
 
 // Allow the model-ladder walk enough wall-clock on Vercel.
@@ -168,13 +169,19 @@ export async function POST(req: Request) {
       // Walk the model ladder: configured model first, then known-good
       // fallbacks. Each attempt gets its OWN AbortController + timer (a
       // shared timer let earlier attempts eat the later ones' time budget).
-      // 404 (retired/tier-blocked) and 429 (per-model quota) both mean "try
-      // the next rung"; any other failure stops the walk.
+      // Retryable per rung: 404 (retired/tier-blocked), 429 (quota),
+      // 5xx (Google free tier throws transient 'model overloaded' 503s —
+      // treating those as fatal was showing users the offline banner),
+      // timeouts, and 200-but-empty replies (safety-blocked or
+      // thinking-token-starved). Only 400/401/403 stop the walk — those are
+      // config problems the next rung won't fix.
       const ladder = [
         ...(cachedGeminiModel ? [cachedGeminiModel] : []),
         model,
         ...GEMINI_LADDER,
       ].filter((m, i, arr) => arr.indexOf(m) === i);
+      let geminiText = "";
+      let sawEmptyOkReply = false;
       for (const candidate of ladder) {
         const attemptController = new AbortController();
         const attemptTimer = setTimeout(
@@ -200,27 +207,56 @@ export async function POST(req: Request) {
           continue;
         }
         clearTimeout(attemptTimer);
-        if (attempt.ok) {
+        if (!attempt.ok) {
+          const errBody = await attempt.text().catch(() => "");
+          console.warn(
+            `[companion] gemini "${candidate}" failed (${attempt.status}): ${errBody.slice(0, 300)}`
+          );
+          if (attempt.status === 400 || attempt.status === 401 || attempt.status === 403) {
+            break;
+          }
+          continue; // 404 / 429 / 5xx — next rung
+        }
+        const data = (await attempt.json().catch(() => null)) as any;
+        const text =
+          data?.candidates?.[0]?.content?.parts
+            // p.thought === true marks internal reasoning tokens on newer
+            // models — never show those to the user.
+            ?.filter((p: any) => p.text && !p.thought)
+            .map((p: any) => p.text)
+            .join("\n")
+            .trim() ?? "";
+        if (text) {
           if (cachedGeminiModel !== candidate) {
             console.warn(`[companion] gemini model resolved to "${candidate}".`);
           }
           cachedGeminiModel = candidate;
-          res = attempt;
+          geminiText = text;
           break;
         }
-        const errBody = await attempt.text().catch(() => "");
+        sawEmptyOkReply = true;
         console.warn(
-          `[companion] gemini "${candidate}" failed (${attempt.status}): ${errBody.slice(0, 300)}`
+          `[companion] gemini "${candidate}" returned empty (finishReason: ${
+            data?.candidates?.[0]?.finishReason ?? "?"
+          }, blockReason: ${data?.promptFeedback?.blockReason ?? "none"}) — trying next model.`
         );
-        if (attempt.status === 404 || attempt.status === 429) continue;
-        break; // 400/403/5xx — a config problem the next rung won't fix
       }
-      if (!res) {
+      if (!geminiText) {
+        if (sawEmptyOkReply) {
+          // The service is up but no model produced usable text for THIS
+          // input — that's a rephrase situation, not an outage. Don't show
+          // the offline banner for it.
+          return NextResponse.json({
+            reply:
+              "Hmm, I couldn't put together a good answer for that one — could you say it a slightly different way? I'm listening.",
+          });
+        }
         console.warn(
           "[companion] all gemini models failed — falling back to scripted mode."
         );
         return NextResponse.json({ fallback: true });
       }
+      replyText = geminiText;
     } else {
       // Default: Anthropic API
       const controller = new AbortController();
@@ -249,21 +285,7 @@ export async function POST(req: Request) {
         );
         return NextResponse.json({ fallback: true });
       }
-    }
-
-    const data = (await res.json()) as any;
-
-    // Parse response based on provider
-    if (provider === "gemini") {
-      replyText =
-        data.candidates?.[0]?.content?.parts
-          // p.thought === true marks internal reasoning tokens on newer
-          // models — never show those to the user.
-          ?.filter((p: any) => p.text && !p.thought)
-          .map((p: any) => p.text)
-          .join("\n")
-          .trim() ?? "";
-    } else {
+      const data = (await res.json()) as any;
       replyText =
         data.content
           ?.filter((c: any) => c.type === "text" && c.text)
