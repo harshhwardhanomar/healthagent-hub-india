@@ -35,6 +35,21 @@ const DEFAULT_MODEL = "claude-haiku-4-5";
 // Evergreen Gemini alias — always points at the latest stable flash model, so
 // it can never be retired out from under us the way "gemini-1.5-flash" was.
 const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+// Gemini free-tier reality (learned in production 2026-07-10): a model can
+// appear in ListModels yet still 404/429 on generateContent for a given key
+// tier. So we don't bet on one model — we walk this ladder until one answers,
+// then cache the winner for the life of the lambda instance.
+const GEMINI_LADDER = [
+  DEFAULT_GEMINI_MODEL,
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-flash-lite-latest",
+];
+const GEMINI_ATTEMPT_TIMEOUT_MS = 20_000; // fresh timer PER attempt
+let cachedGeminiModel: string | null = null; // survives across warm invocations
+
+// Allow the model-ladder walk enough wall-clock on Vercel.
+export const maxDuration = 60;
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -112,11 +127,8 @@ export async function POST(req: Request) {
 
   let replyText: string;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
+    let res: Response | null = null;
 
-    // Route to correct provider
-    let res: Response;
     if (provider === "gemini") {
       // Google Gemini API. NOTE: the REST API requires camelCase field names
       // (systemInstruction, generationConfig, maxOutputTokens, safetySettings)
@@ -134,7 +146,11 @@ export async function POST(req: Request) {
         systemInstruction: { parts: [{ text: system }] },
         contents: geminiTurns,
         generationConfig: {
-          maxOutputTokens: 350,
+          // Generous budget: newer Gemini models spend "thinking" tokens out
+          // of this same allowance before writing the visible answer. 350 was
+          // starving them into empty replies; the system prompt still keeps
+          // the visible answer short.
+          maxOutputTokens: 1024,
           temperature: 0.7,
         },
         safetySettings: [
@@ -148,28 +164,67 @@ export async function POST(req: Request) {
           { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
         ],
       });
-      const callGemini = (modelName: string) =>
-        fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            signal: controller.signal,
-            headers: { "Content-Type": "application/json" },
-            body: geminiBody,
+
+      // Walk the model ladder: configured model first, then known-good
+      // fallbacks. Each attempt gets its OWN AbortController + timer (a
+      // shared timer let earlier attempts eat the later ones' time budget).
+      // 404 (retired/tier-blocked) and 429 (per-model quota) both mean "try
+      // the next rung"; any other failure stops the walk.
+      const ladder = [
+        ...(cachedGeminiModel ? [cachedGeminiModel] : []),
+        model,
+        ...GEMINI_LADDER,
+      ].filter((m, i, arr) => arr.indexOf(m) === i);
+      for (const candidate of ladder) {
+        const attemptController = new AbortController();
+        const attemptTimer = setTimeout(
+          () => attemptController.abort(),
+          GEMINI_ATTEMPT_TIMEOUT_MS
+        );
+        let attempt: Response;
+        try {
+          attempt = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${candidate}:generateContent?key=${apiKey}`,
+            {
+              method: "POST",
+              signal: attemptController.signal,
+              headers: { "Content-Type": "application/json" },
+              body: geminiBody,
+            }
+          );
+        } catch {
+          clearTimeout(attemptTimer);
+          console.warn(
+            `[companion] gemini "${candidate}" timed out/errored — trying next model.`
+          );
+          continue;
+        }
+        clearTimeout(attemptTimer);
+        if (attempt.ok) {
+          if (cachedGeminiModel !== candidate) {
+            console.warn(`[companion] gemini model resolved to "${candidate}".`);
           }
-        );
-      res = await callGemini(model);
-      // Self-heal: Google retires model names (gemini-1.5-flash died this
-      // way). If the configured model 404s, retry ONCE with the evergreen
-      // alias instead of dropping the user to scripted mode.
-      if (res.status === 404 && model !== DEFAULT_GEMINI_MODEL) {
+          cachedGeminiModel = candidate;
+          res = attempt;
+          break;
+        }
+        const errBody = await attempt.text().catch(() => "");
         console.warn(
-          `[companion] gemini model "${model}" not found (404) — retrying with "${DEFAULT_GEMINI_MODEL}". Update LLM_MODEL in the environment settings.`
+          `[companion] gemini "${candidate}" failed (${attempt.status}): ${errBody.slice(0, 300)}`
         );
-        res = await callGemini(DEFAULT_GEMINI_MODEL);
+        if (attempt.status === 404 || attempt.status === 429) continue;
+        break; // 400/403/5xx — a config problem the next rung won't fix
+      }
+      if (!res) {
+        console.warn(
+          "[companion] all gemini models failed — falling back to scripted mode."
+        );
+        return NextResponse.json({ fallback: true });
       }
     } else {
       // Default: Anthropic API
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
       res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         signal: controller.signal,
@@ -186,15 +241,14 @@ export async function POST(req: Request) {
           messages,
         }),
       });
-    }
-
-    clearTimeout(timer);
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.warn(
-        `[companion] ${provider} model call failed (${res.status}): ${errBody.slice(0, 500)} — falling back to scripted mode.`
-      );
-      return NextResponse.json({ fallback: true });
+      clearTimeout(timer);
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        console.warn(
+          `[companion] anthropic model call failed (${res.status}): ${errBody.slice(0, 500)} — falling back to scripted mode.`
+        );
+        return NextResponse.json({ fallback: true });
+      }
     }
 
     const data = (await res.json()) as any;
@@ -203,7 +257,9 @@ export async function POST(req: Request) {
     if (provider === "gemini") {
       replyText =
         data.candidates?.[0]?.content?.parts
-          ?.filter((p: any) => p.text)
+          // p.thought === true marks internal reasoning tokens on newer
+          // models — never show those to the user.
+          ?.filter((p: any) => p.text && !p.thought)
           .map((p: any) => p.text)
           .join("\n")
           .trim() ?? "";
