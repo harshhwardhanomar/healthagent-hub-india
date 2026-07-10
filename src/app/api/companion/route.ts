@@ -106,7 +106,18 @@ export async function POST(req: Request) {
     // Route to correct provider
     let res: Response;
     if (provider === "gemini") {
-      // Google Gemini API
+      // Google Gemini API. NOTE: the REST API requires camelCase field names
+      // (systemInstruction, generationConfig, maxOutputTokens, safetySettings)
+      // — snake_case silently 400s. Gemini also requires the FIRST content
+      // entry to have role "user" (never "model"), so we trim any stray
+      // leading assistant turn left over from history slicing.
+      let geminiTurns = messages.map((m) => ({
+        role: m.role === "user" ? "user" : "model",
+        parts: [{ text: m.content }],
+      }));
+      while (geminiTurns.length && geminiTurns[0].role !== "user") {
+        geminiTurns = geminiTurns.slice(1);
+      }
       res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
@@ -114,20 +125,21 @@ export async function POST(req: Request) {
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: system }] },
-            contents: messages.map((m) => ({
-              role: m.role === "user" ? "user" : "model",
-              parts: [{ text: m.content }],
-            })),
-            generation_config: {
-              max_output_tokens: 350,
+            systemInstruction: { parts: [{ text: system }] },
+            contents: geminiTurns,
+            generationConfig: {
+              maxOutputTokens: 350,
               temperature: 0.7,
             },
-            safety_settings: [
-              {
-                category: "HARM_CATEGORY_UNSPECIFIED",
-                threshold: "BLOCK_NONE",
-              },
+            safetySettings: [
+              { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+              { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+              // Health/wellness conversations legitimately touch sexual health
+              // and injury/illness description — keep these permissive so
+              // real symptom talk isn't over-blocked. Our own deterministic
+              // safety layer (llmSafety.ts) is the real gate either way.
+              { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
+              { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" },
             ],
           }),
         }
@@ -154,8 +166,9 @@ export async function POST(req: Request) {
 
     clearTimeout(timer);
     if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
       console.warn(
-        `[companion] ${provider} model call failed (${res.status}) — falling back to scripted mode.`
+        `[companion] ${provider} model call failed (${res.status}): ${errBody.slice(0, 500)} — falling back to scripted mode.`
       );
       return NextResponse.json({ fallback: true });
     }
