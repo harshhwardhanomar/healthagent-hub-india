@@ -19,7 +19,7 @@ import { useMember } from "@/components/MemberContext";
 import { detectEmergency, isMentalHealthEmergency } from "@/lib/emergency";
 import { AgentDef } from "@/lib/council/registry";
 import { fullSelectableAgents, quickExpertAgents } from "@/lib/council/router";
-import { wisdomThemeFromConcern } from "@/lib/indianWisdom";
+import { formatIndianWisdomForChat, wisdomThemeFromConcern } from "@/lib/indianWisdom";
 
 const CONSENT_BLOCKED_COPY =
   "Turn on AI Council consent in Settings to use this feature.";
@@ -31,6 +31,8 @@ const BRAND_LOGO = "/brand/logo-full.png"; // the ONE brand mark, everywhere.
 const FALLBACK_NOTE =
   "The smart companion is offline right now. You can still use the guided intake on the Companion page.";
 const WISDOM_PROMPT_KEY = "hah_wisdom_prompt_v1";
+const AYURVEDA_AGENT_ID = "ayurveda_wellness";
+const AYURVEDA_AGENT_LABEL = "Ayurveda & Wellness";
 
 type ThreadMsg = { role: "user" | "assistant"; content: string };
 
@@ -212,7 +214,17 @@ export default function FloatingHealthCompanion() {
       } else {
         setSuggestedAction(null);
       }
-      setThread((t) => [...t, { role: "assistant", content: reply }]);
+      const shouldShowWisdom =
+        localStorage.getItem(WISDOM_PROMPT_KEY) !== "off" &&
+        guideLabel !== AYURVEDA_AGENT_LABEL;
+      const wisdomMessage = shouldShowWisdom
+        ? { role: "assistant" as const, content: formatIndianWisdomForChat(firstConcernFrom(nextThread)) }
+        : null;
+      setThread((t) => [
+        ...t,
+        { role: "assistant", content: reply },
+        ...(wisdomMessage ? [wisdomMessage] : []),
+      ]);
       setWisdomInviteVisible(localStorage.getItem(WISDOM_PROMPT_KEY) !== "off");
     } catch {
       setOffline(true);
@@ -277,6 +289,10 @@ export default function FloatingHealthCompanion() {
     return thread.find((m) => m.role === "user")?.content ?? "";
   }
 
+  function firstConcernFrom(items: ThreadMsg[]) {
+    return items.find((m) => m.role === "user")?.content ?? "";
+  }
+
   function saveAsSymptom() {
     if (!started) return;
     sessionStorage.setItem(
@@ -323,6 +339,18 @@ export default function FloatingHealthCompanion() {
   function stopWisdomPrompts() {
     localStorage.setItem(WISDOM_PROMPT_KEY, "off");
     setWisdomInviteVisible(false);
+  }
+
+  function askAyurvedaFollowUp() {
+    if (thinking) return;
+    setGuide(AYURVEDA_AGENT_LABEL);
+    setSelectedAgentId(AYURVEDA_AGENT_ID);
+    setWisdomInviteVisible(false);
+    const concern = firstConcern();
+    const opening =
+      "Please continue as the Ayurveda & Wellness guide. Explain the Indian wisdom view for my concern, cite the source family, and keep it educational. Do not prescribe herbs, supplements, detox, oils, doses, or a treatment plan. My concern is: " +
+      concern;
+    submitMessage(opening, AYURVEDA_AGENT_LABEL);
   }
 
   return (
@@ -474,6 +502,9 @@ export default function FloatingHealthCompanion() {
                         <button type="button" className="btn-secondary" onClick={prepareSummary}>
                           Prepare doctor summary
                         </button>
+                        <button type="button" className="btn-secondary" onClick={askAyurvedaFollowUp}>
+                          Ask Ayurveda & Wellness
+                        </button>
                         {!okayClicked && !thinking && (
                           <button
                             type="button"
@@ -490,14 +521,17 @@ export default function FloatingHealthCompanion() {
                       {wisdomInviteVisible && !thinking && (
                         <div className="rounded-3xl border border-orange-200 bg-orange-50 p-4 text-sm text-slate-700">
                           <p className="font-semibold text-orange-900">
-                            Would you like an Indian wisdom perspective that may support your wellbeing?
+                            Indian Wisdom is already shown below the AI answer.
                           </p>
                           <p className="mt-1 text-xs leading-5 text-slate-600">
-                            Optional reflection only — it does not treat the symptom or replace professional care.
+                            You can continue with the Ayurveda & Wellness guide for educational follow-up. It will cite source families and will not prescribe herbs, supplements, detox, oils, doses, or treatment plans.
                           </p>
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <button type="button" className="btn-primary" onClick={openWisdom}>
-                              Yes, show me
+                            <button type="button" className="btn-primary" onClick={askAyurvedaFollowUp}>
+                              Ask Ayurveda guide
+                            </button>
+                            <button type="button" className="btn-secondary" onClick={openWisdom}>
+                              Open wisdom library
                             </button>
                             <button type="button" className="btn-secondary" onClick={() => setWisdomInviteVisible(false)}>
                               Not now

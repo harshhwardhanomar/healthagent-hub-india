@@ -62,6 +62,7 @@ const EXPLICIT_REQUESTS: Partial<Record<Domain, string[]>> = {
     "stress doctor",
   ],
   dermatology: ["skin doctor", "dermatologist", "dermat", "hair doctor", "skin specialist"],
+  ayurveda: ["ayurveda doctor", "ayurvedic doctor", "ayurvedic practitioner", "vaidya", "indian wisdom", "charaka", "charak samhita"],
   orthopedics: ["bone doctor", "orthopedic", "orthopaedic", "ortho", "joint doctor"],
   pediatrics: ["child doctor", "pediatrician", "paediatrician", "baby doctor"],
   gynecology: ["gynecologist", "gynaecologist", "lady doctor", "women's health doctor"],
@@ -108,7 +109,7 @@ const DOMAIN_EXTRA_KEYWORDS: Partial<Record<Exclude<Domain, "general">, string[]
   pulmonology: ["cough", "khansi", "asthma", "wheeze", "breathing"],
   sexual_health: ["sexual", "intimacy", "sti", "std", "libido"],
   nutrition: ["diet", "food", "khana", "appetite"],
-  ayurveda: ["ayurved", "home remedy", "gharelu", "yoga"],
+  ayurveda: ["ayurved", "ayurvedic", "indian wisdom", "charak", "charaka", "samhita", "patanjali", "gita", "vaidya", "home remedy", "gharelu", "yoga", "meditation", "grey hair", "gray hair", "white hair", "safed baal", "safed bal", "palitya", "khalitya"],
   internal_medicine: ["fever", "bukhar", "fatigue", "weakness", "body pain"],
   psychiatry: ["panic attack", "hallucin", "mental illness"],
 };
@@ -201,6 +202,7 @@ export function routeToSpecialist(text: string): SpecialistRoute {
 
 export const QUICK_EXPERT_IDS = [
   "dermatology",
+  "ayurveda_wellness",
   "psychologist",
   "general_physician",
   "orthopedic",

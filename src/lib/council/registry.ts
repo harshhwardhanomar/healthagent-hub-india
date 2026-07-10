@@ -102,7 +102,7 @@ export const AGENT_BY_ID = Object.fromEntries(REGISTRY.map((a) => [a.id, a]));
 // ---------------------------------------------------------------------------
 
 export const DOMAIN_KEYWORDS: Record<Exclude<Domain, "general">, string[]> = {
-  dermatology: ["skin", "rash", "itch", "acne", "pimple", "eczema", "khujli", "daane", "dry skin", "hair fall"],
+  dermatology: ["skin", "rash", "itch", "acne", "pimple", "eczema", "khujli", "daane", "dry skin", "hair fall", "grey hair", "gray hair", "white hair", "safed baal", "safed bal", "scalp"],
   dental: ["tooth", "teeth", "gum", "dant", "daant", "cavity", "toothache", "mouth ulcer", "bad breath"],
   gynecology: ["period", "periods", "menstrual", "cycle", "pregnan", "mahwari", "white discharge", "pcos", "menopause"],
   pediatrics: ["child", "baby", "infant", "toddler", "bachcha", "beta ", "beti ", "school", "vaccin"],
@@ -118,7 +118,7 @@ export const DOMAIN_KEYWORDS: Record<Exclude<Domain, "general">, string[]> = {
   pulmonology: ["cough", "khansi", "wheez", "asthma", "phlegm", "cold ", "sneez"],
   internal_medicine: ["fever", "bukhar", "fatigue", "tired", "thakan", "weakness", "body pain", "viral"],
   nutrition: ["diet", "food", "khana", "nutrition", "appetite", "eating", "vitamin"],
-  ayurveda: ["ayurved", "home remedy", "gharelu", "kadha", "herbal", "yoga"],
+  ayurveda: ["ayurved", "ayurvedic", "indian wisdom", "charak", "charaka", "samhita", "patanjali", "bhagavad gita", "gita", "swami rama", "himalayan", "home remedy", "gharelu", "kadha", "herbal", "yoga", "meditation", "grey hair", "gray hair", "white hair", "safed baal", "safed bal", "palitya", "khalitya"],
 };
 
 /** Score each domain by keyword hits; returns domains sorted by score (highest first). */

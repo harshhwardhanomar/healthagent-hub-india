@@ -41,5 +41,7 @@
 * Added task map **Record · Understand · Prepare · Ask**, persistent “Show me what to do,” and dashboard Today/continue guidance.
 * Added authenticated `/wisdom` founder-test hub with 15 original-summary cards across Charaka, Patanjali, Bhagavad Gita, Swami Rama/Himalayan and reviewed meditation sources.
 * Added spiritual/secular/practical preference, theme filters, local saves, source/evidence separation and mental-health boundaries.
-* Floating Companion offers optional Wisdom only after a safe non-emergency reply; Not now and Don't ask again supported. No raw symptom text is passed to `/wisdom`; only a fixed wellbeing theme.
+* Correction from founder: Indian Wisdom must be interactive and part of Companion/AI Council, not mainly a static page.
+* Floating Companion now shows contextual Indian Wisdom below safe non-emergency AI replies and offers **Ask Ayurveda & Wellness** for follow-up inside the same chat. `/wisdom` is a supporting library.
+* Grey/white hair and similar hair/scalp questions route to Dermatology plus Ayurveda & Wellness; outputs avoid reversal/cure claims and suggest what to track and what to ask a dermatologist or qualified Ayurvedic practitioner.
 * IMPORTANT: content visibly remains expert-review pending. It is not medical advice, diagnosis, therapy or a complementary-treatment regimen.
