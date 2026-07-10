@@ -4,6 +4,7 @@ import {
   Activity,
   Bell,
   Bot,
+  BookOpenText,
   CalendarDays,
   Camera,
   ClipboardList,
@@ -34,6 +35,7 @@ export type SectionKey =
   | "labs"
   | "photos"
   | "lifestyle"
+  | "wisdom"
   | "council"
   | "summary"
   | "settings"
@@ -52,6 +54,7 @@ const ICONS: Record<SectionKey, LucideIcon> = {
   labs: FlaskConical,
   photos: Camera,
   lifestyle: Leaf,
+  wisdom: BookOpenText,
   council: Stethoscope,
   summary: FileText,
   settings: Settings,
@@ -71,6 +74,7 @@ const TONES: Record<SectionKey, string> = {
   labs: "bg-indigo-50 text-indigo-700 ring-indigo-100",
   photos: "bg-sky-50 text-sky-700 ring-sky-100",
   lifestyle: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+  wisdom: "bg-orange-50 text-orange-700 ring-orange-100",
   council: "bg-violet-50 text-violet-700 ring-violet-100",
   summary: "bg-slate-50 text-slate-700 ring-slate-200",
   settings: "bg-slate-50 text-slate-700 ring-slate-200",
@@ -87,6 +91,7 @@ export function sectionFromLabel(label: string): SectionKey {
   if (text.includes("symptom")) return "symptoms";
   if (text.includes("allerg")) return "allergies";
   if (text.includes("lifestyle") || text.includes("habit")) return "lifestyle";
+  if (text.includes("wisdom") || text.includes("gita") || text.includes("meditation")) return "wisdom";
   if (text.includes("council")) return "council";
   if (text.includes("summary") || text.includes("doctor")) return "summary";
   if (text.includes("setting")) return "settings";

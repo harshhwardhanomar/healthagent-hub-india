@@ -20,6 +20,9 @@ Last updated: 2026-07-07
 | 2026-07-07 | Multilingual: en/hi/hinglish first; safety strings founder-reviewed, never machine-only | Parents' generation; mistranslated urgency is dangerous | Sprint 5 missions |
 | 2026-07-07 | No paid language APIs before a written plan + consent scope | Health text leaving our boundary is a privacy decision | M-024 |
 | 2026-07-07 | AI workforce roles defined; only the founder commits/deploys | Decisions belong to humans | `/docs/coder/ai-workforce-manual.md` |
+| 2026-07-10 | Adopt task map Record · Understand · Prepare · Ask and persistent returning-user guidance | A friend forgot the one-time tour after days away | `/docs/company/india-centric-product-direction.md` |
+| 2026-07-10 | Accept P-006 Indian Wisdom for a guarded founder/friends prototype | Make Indian traditions visible without turning them into diagnosis or treatment | `/docs/founder/proposals/P-006-indian-wisdom-guide.md` |
+| 2026-07-10 | Bhagavad Gita may support optional mental-wellbeing reflection, never therapy/crisis guidance | Respect spiritual value while protecting distressed users | P-006 + master direction |
 
 ## Decisions currently open
 
