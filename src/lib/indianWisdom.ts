@@ -22,6 +22,15 @@ export type WisdomCard = {
   caution: string;
 };
 
+export type IndianWisdomInsight = {
+  title: string;
+  classicalLens: string;
+  supportIdeas: string[];
+  askPractitioner: string[];
+  citations: { label: string; url: string }[];
+  caution: string;
+};
+
 export const WISDOM_THEME_LABELS: Record<WisdomTheme, string> = {
   "daily-rhythm": "Daily rhythm",
   "emotional-balance": "Emotional balance",
@@ -254,4 +263,162 @@ export function wisdomThemeFromConcern(text: string): WisdomTheme {
   if (/(stress|anxious|worry|sad|angry|lonely|overwhelm|mind)/.test(value))
     return "emotional-balance";
   return "daily-rhythm";
+}
+
+function includesAny(value: string, terms: string[]) {
+  return terms.some((term) => value.includes(term));
+}
+
+export function indianWisdomInsightForConcern(text: string): IndianWisdomInsight {
+  const value = text.toLowerCase();
+
+  if (
+    includesAny(value, [
+      "grey hair",
+      "gray hair",
+      "white hair",
+      "safed baal",
+      "safed bal",
+      "palitya",
+      "hair fall",
+      "scalp",
+      "dandruff",
+    ])
+  ) {
+    return {
+      title: "Indian Wisdom perspective: hair and scalp",
+      classicalLens:
+        "Ayurvedic literature discusses hair/scalp concerns through ideas like palitya (premature greying), khalitya (hair fall), daily routine, digestion, stress and constitution. This is a classical lens, not proof that grey hair can be reversed.",
+      supportIdeas: [
+        "Track sleep, stress, diet pattern, scalp symptoms and family history for 2-4 weeks.",
+        "Consider modern checks with a doctor if greying is sudden or early: thyroid, B12/iron status, autoimmune history and skin/scalp disease.",
+        "Discuss Ayurvedic options only with a qualified Ayurvedic practitioner, especially oils, herbs, rasayana or supplements.",
+      ],
+      askPractitioner: [
+        "Is this ordinary ageing, premature greying, scalp disease, nutritional deficiency or stress-linked?",
+        "Which classical category are you applying, and what signs support it?",
+        "Could any suggested herb/oil/supplement interact with my medicines or allergies?",
+      ],
+      citations: [
+        { label: "Charaka Samhita, CCRAS/NIIMH e-Samhita", url: "https://niimh.nic.in/ebooks/ecaraka/index.php" },
+        { label: "Yoga Sutra source collection, IIT Kanpur Gita Supersite", url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content" },
+      ],
+      caution:
+        "Do not start herbal medicines, medicated oils, detox, rasayana or supplements from the app. Use this as a discussion note for a dermatologist or qualified Ayurvedic practitioner.",
+    };
+  }
+
+  if (
+    includesAny(value, [
+      "stress",
+      "anxiety",
+      "tension",
+      "overthink",
+      "sad",
+      "low mood",
+      "mind",
+      "mental",
+      "meditation",
+    ])
+  ) {
+    return {
+      title: "Indian Wisdom perspective: steadiness of mind",
+      classicalLens:
+        "The Bhagavad Gita and Patanjali Yoga Sutras are often used as reflective texts for steadiness, repeated practice and returning attention gently. This supports reflection; it is not therapy or crisis care.",
+      supportIdeas: [
+        "Try one minute of natural breathing or grounding; stop if it increases distress.",
+        "Note sleep, appetite, energy and triggers so a psychologist or doctor can understand the pattern.",
+        "Use Gita reflections as journaling prompts, not as pressure to suppress emotion.",
+      ],
+      askPractitioner: [
+        "Would meditation be suitable for me right now, or should I start with grounding/support first?",
+        "Which signs mean I should seek professional mental-health support quickly?",
+        "How do I practice without forcing breath or triggering distress?",
+      ],
+      citations: [
+        { label: "Bhagavad Gita, IIT Kanpur Gita Supersite", url: "https://www.gitasupersite.iitk.ac.in/srimad" },
+        { label: "Patanjali Yoga Sutras, IIT Kanpur Gita Supersite", url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content" },
+        { label: "NCCIH meditation safety overview", url: "https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety" },
+      ],
+      caution:
+        "If there is self-harm thought, feeling unsafe, severe panic or inability to cope, use emergency/crisis help first. Do not rely on meditation alone.",
+    };
+  }
+
+  if (
+    includesAny(value, [
+      "acidity",
+      "gas",
+      "stomach",
+      "digestion",
+      "constipation",
+      "food",
+      "diet",
+      "weight",
+    ])
+  ) {
+    return {
+      title: "Indian Wisdom perspective: food, rhythm and digestion",
+      classicalLens:
+        "Charaka Samhita gives importance to food context, routine, suitability and individual constitution. The app should treat this as reflective lifestyle education, not a therapeutic diet.",
+      supportIdeas: [
+        "Track meal timing, heaviness, sleep and symptoms for one week.",
+        "Prefer steady, simple food routines while keeping any doctor-given diet unchanged.",
+        "Discuss fasting, detox, herbs or supplements with a practitioner before trying them.",
+      ],
+      askPractitioner: [
+        "What pattern do you see from my food/symptom diary?",
+        "Is any suggested dietary change safe with my labs, medicines and medical conditions?",
+        "What signs mean this needs a gastroenterologist or physician instead of lifestyle-only support?",
+      ],
+      citations: [
+        { label: "Charaka Samhita, CCRAS/NIIMH e-Samhita", url: "https://niimh.nic.in/ebooks/ecaraka/index.php" },
+      ],
+      caution:
+        "Do not change medicines, medical diets, fasting plans or diabetes/BP routines based on this section.",
+    };
+  }
+
+  return {
+    title: "Indian Wisdom perspective: daily rhythm and self-observation",
+    classicalLens:
+      "Charaka Samhita, Patanjali Yoga Sutras, the Bhagavad Gita and Himalayan meditation teaching all contain ideas that can support self-observation, routine and steadiness. They do not replace diagnosis or treatment.",
+    supportIdeas: [
+      "Notice the pattern: timing, triggers, sleep, food, stress and what has changed recently.",
+      "Choose one gentle support habit: regular sleep time, a short walk, one minute of breath awareness or a calmer meal routine.",
+      "Use herbs, supplements, detox or naturopathy only after checking suitability with a qualified practitioner.",
+    ],
+    askPractitioner: [
+      "Which signs suggest this is lifestyle-linked, and which signs need medical review?",
+      "What is safe for my age, medicines, allergies and existing conditions?",
+      "Which source or tradition are you relying on for this advice?",
+    ],
+    citations: [
+      { label: "Charaka Samhita, CCRAS/NIIMH e-Samhita", url: "https://niimh.nic.in/ebooks/ecaraka/index.php" },
+      { label: "Bhagavad Gita, IIT Kanpur Gita Supersite", url: "https://www.gitasupersite.iitk.ac.in/srimad" },
+      { label: "Patanjali Yoga Sutras, IIT Kanpur Gita Supersite", url: "https://www.gitasupersite.iitk.ac.in/yogasutra_content" },
+    ],
+    caution:
+      "This section is educational support. It should not delay medical care or replace a registered doctor or qualified Ayurvedic practitioner.",
+  };
+}
+
+export function formatIndianWisdomForChat(text: string) {
+  const insight = indianWisdomInsightForConcern(text);
+  return [
+    insight.title,
+    "",
+    insight.classicalLens,
+    "",
+    "Support to discuss:",
+    ...insight.supportIdeas.map((item) => `- ${item}`),
+    "",
+    "Ask a qualified practitioner:",
+    ...insight.askPractitioner.map((item) => `- ${item}`),
+    "",
+    "References:",
+    ...insight.citations.map((item) => `- ${item.label}: ${item.url}`),
+    "",
+    `Boundary: ${insight.caution}`,
+  ].join("\n");
 }

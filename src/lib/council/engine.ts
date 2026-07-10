@@ -4,6 +4,7 @@
 // Every output is structured JSON (CouncilResult). The UI/storage layer flattens it.
 
 import { detectEmergency } from "@/lib/emergency";
+import { indianWisdomInsightForConcern } from "@/lib/indianWisdom";
 import { DISCLAIMER } from "@/lib/types";
 import {
   AGENT_BY_ID,
@@ -117,7 +118,7 @@ function selectSpecialists(question: string, ageYears: number | null) {
 // no prescription, no dosage. The Psychiatrist voice never mentions medicines.
 // ---------------------------------------------------------------------------
 
-const SPECIALIST_VOICES: Record<string, (hits: string[]) => string> = {
+const SPECIALIST_VOICES: Record<string, (hits: string[], question?: string) => string> = {
   general_physician: () =>
     "Thanks for describing this. The most useful next steps: record it in the symptom tracker with dates and severity, note anything that makes it better or worse, and keep the pattern ready for a doctor. If it persists or worsens, a clinic visit is the right move — this council prepares that visit, it doesn't replace it.",
   internal_medicine: (h) =>
@@ -152,8 +153,15 @@ const SPECIALIST_VOICES: Record<string, (hits: string[]) => string> = {
     "For cough and breathing questions, note duration, whether it's dry or with phlegm, night-time patterns, and any wheeze. A cough beyond two to three weeks deserves a doctor's look rather than another syrup.",
   nutrition: () =>
     "Steady foundations help almost everything: regular home-cooked meals, enough water, limited packaged food. If food seems connected to the problem, a one-week food diary is simple and surprisingly powerful — worth showing the doctor.",
-  ayurveda_wellness: () =>
-    "Gentle wellness habits — regular meals, warm water, sleep rhythm, light yoga — support recovery alongside medical care, never instead of it. Please avoid herbal preparations without telling your doctor: 'natural' still interacts with medicines.",
+  ayurveda_wellness: (_h, question = "") => {
+    const insight = indianWisdomInsightForConcern(question);
+    return [
+      `${insight.title}. ${insight.classicalLens}`,
+      `Support to discuss: ${insight.supportIdeas.slice(0, 2).join(" ")}`,
+      `Ask a qualified practitioner: ${insight.askPractitioner[0]}`,
+      `Reference: ${insight.citations[0]?.label ?? "source review pending"}. ${insight.caution}`,
+    ].join(" ");
+  },
 };
 
 import { companionClosing, companionOpening, COMPANION_FORBIDDEN } from "./companion";
@@ -301,7 +309,7 @@ export function runCouncil(input: CouncilInput): CouncilResult {
     const def = AGENT_BY_ID[id];
     if (!def) continue;
     const hits = matched.find((m) => REGISTRY.find((a) => a.id === id)?.domain === m.domain)?.hits ?? [];
-    let text = SPECIALIST_VOICES[id]?.(hits) ?? SPECIALIST_VOICES.general_physician([]);
+    let text = SPECIALIST_VOICES[id]?.(hits, input.question) ?? SPECIALIST_VOICES.general_physician([]);
     if (guard.redirected && id === "general_physician") {
       text =
         "The council can share information and preparation support, but a diagnosis or a medicine decision belongs to a registered doctor who can examine properly. What we CAN do: help you record the pattern clearly and build the right questions — that makes the real consultation far more effective.";

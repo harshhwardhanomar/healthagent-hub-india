@@ -28,12 +28,19 @@ Use a Today card, resume-last-task, contextual empty states, stable task-based n
 
 ## Indian Wisdom
 
-Two entry points:
+Primary experience: Indian Wisdom appears inline under the Companion/AI Council answer when the situation is non-emergency and consent is active. It is not mainly a static page. The `/wisdom` hub remains a supporting library for browsing, reflection and source review.
 
-- permanent `/wisdom` hub under Understand;
-- Companion opt-in after a non-emergency reply: “Would you like an Indian wisdom perspective that may support your wellbeing?”
+The bot maps the user's concern to an educational Indian Wisdom perspective and clearly separates:
 
-The bot maps conversation to a wellbeing theme, never a remedy for a symptom. Supported themes: daily rhythm, emotional balance, attention, rest and food awareness.
+1. modern medical checks and doctor-type guidance;
+2. classical/tradition lens;
+3. support ideas to discuss;
+4. questions for a qualified Ayurvedic practitioner, doctor or mental-health professional;
+5. source-family citations and review status.
+
+For example, if a user asks about reversing grey hair, the modern answer must avoid cure/reversal claims. Below it, Indian Wisdom may explain the Ayurvedic lens around palitya/khalitya, routine, stress, digestion and constitution, then suggest what to track and what to ask a dermatologist or qualified Ayurvedic practitioner. It must not generate herbs, oils, rasayana, detox, doses, recipes or treatment plans.
+
+Interactive handoff: after the inline section, the user can choose **Ask Ayurveda & Wellness**. That guide may answer follow-up questions using Indian Wisdom source families, but remains educational and practitioner-directed.
 
 ### Source families
 
@@ -70,9 +77,11 @@ Explain purpose, general mechanism, relevant body systems, common effects, serio
 - task-based navigation and persistent guide;
 - Today/continue experience;
 - `/wisdom` hub behind authenticated access;
-- static original summaries only, clearly marked “expert review pending”;
+- inline Indian Wisdom under safe Companion/AI Council answers;
+- Ayurveda & Wellness follow-up guide from the same chat flow;
+- `/wisdom` library for browsing and reflection, clearly marked “expert review pending”;
 - spiritual/secular/practical preference;
-- Companion opt-in with Not now and Don't ask again;
+- Not now and Don't ask again respected for wisdom prompts;
 - emergency/mental-health boundaries remain upstream.
 
 ### Before public health guidance
