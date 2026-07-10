@@ -86,12 +86,14 @@ export async function POST(req: Request) {
   }
 
   // 4) Model call. Key lives ONLY in server env — absence is a soft state
-  //    (scripted fallback), never a crash.
+  //    (scripted fallback), never a crash. Supports both Anthropic and Gemini
+  //    providers via LLM_PROVIDER env var (default: anthropic).
   const apiKey = process.env.LLM_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ fallback: true });
   }
   const model = process.env.LLM_MODEL || DEFAULT_MODEL;
+  const provider = process.env.LLM_PROVIDER || "anthropic";
   const system = body?.guide
     ? `${COMPANION_SYSTEM_PROMPT}\n\nCONTEXT: The user chose the "${body.guide}" guide — keep your focus on that area while following every rule above.`
     : COMPANION_SYSTEM_PROMPT;
@@ -100,39 +102,88 @@ export async function POST(req: Request) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 350,
-        temperature: 0.7,
-        system,
-        messages,
-      }),
-    });
+
+    // Route to correct provider
+    let res: Response;
+    if (provider === "gemini") {
+      // Google Gemini API
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: system }] },
+            contents: messages.map((m) => ({
+              role: m.role === "user" ? "user" : "model",
+              parts: [{ text: m.content }],
+            })),
+            generation_config: {
+              max_output_tokens: 350,
+              temperature: 0.7,
+            },
+            safety_settings: [
+              {
+                category: "HARM_CATEGORY_UNSPECIFIED",
+                threshold: "BLOCK_NONE",
+              },
+            ],
+          }),
+        }
+      );
+    } else {
+      // Default: Anthropic API
+      res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 350,
+          temperature: 0.7,
+          system,
+          messages,
+        }),
+      });
+    }
+
     clearTimeout(timer);
     if (!res.ok) {
-      console.warn(`[companion] model call failed (${res.status}) — falling back to scripted mode.`);
+      console.warn(
+        `[companion] ${provider} model call failed (${res.status}) — falling back to scripted mode.`
+      );
       return NextResponse.json({ fallback: true });
     }
-    const data = (await res.json()) as {
-      content?: { type: string; text?: string }[];
-    };
-    replyText =
-      data.content
-        ?.filter((c) => c.type === "text" && c.text)
-        .map((c) => c.text)
-        .join("\n")
-        .trim() ?? "";
+
+    const data = (await res.json()) as any;
+
+    // Parse response based on provider
+    if (provider === "gemini") {
+      replyText =
+        data.candidates?.[0]?.content?.parts
+          ?.filter((p: any) => p.text)
+          .map((p: any) => p.text)
+          .join("\n")
+          .trim() ?? "";
+    } else {
+      replyText =
+        data.content
+          ?.filter((c: any) => c.type === "text" && c.text)
+          .map((c: any) => c.text)
+          .join("\n")
+          .trim() ?? "";
+    }
+
     if (!replyText) return NextResponse.json({ fallback: true });
   } catch {
-    console.warn("[companion] model call errored/timed out — falling back to scripted mode.");
+    console.warn(
+      "[companion] model call errored/timed out — falling back to scripted mode."
+    );
     return NextResponse.json({ fallback: true });
   }
 
